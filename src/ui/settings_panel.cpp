@@ -1,0 +1,93 @@
+#include "ui/settings_panel.hpp"
+#include "ui/localization.hpp"
+#include <commctrl.h>
+#include <shellapi.h>
+#include <algorithm>
+#include <cmath>
+#include <string>
+
+namespace keythock {
+namespace {
+enum{key_volume=201,mouse_volume,enable_key,enable_mouse,autostart,follow_system,delay_ms,repeat_hz,handoff,edit_skin,default_skin,open_assets,repeat_functions,repeat_shortcuts,boost,mute,reset_volume,language_id,active_skin_id,random_volume};
+bool checked(HWND h){return SendMessageW(h,BM_GETCHECK,0,0)==BST_CHECKED;}
+int value(HWND h){return static_cast<int>(SendMessageW(h,TBM_GETPOS,0,0));}
+void check(HWND h,bool b){SendMessageW(h,BM_SETCHECK,b?BST_CHECKED:BST_UNCHECKED,0);}
+}
+void SettingsPanel::show(){
+    if(window_){sync();ShowWindow(window_,SW_RESTORE);SetForegroundWindow(window_);return;}
+    INITCOMMONCONTROLSEX cc{sizeof(cc),ICC_BAR_CLASSES};InitCommonControlsEx(&cc);
+    WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpfnWndProc=proc;wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.hbrBackground=reinterpret_cast<HBRUSH>(COLOR_WINDOW+1);wc.lpszClassName=L"Keythock.Settings";RegisterClassW(&wc);
+    auto dc=GetDC(nullptr);int dpi=GetDeviceCaps(dc,LOGPIXELSX);ReleaseDC(nullptr,dc);RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
+    // A visible, unowned window has its own entry in the Windows task switcher.
+    window_=CreateWindowExW(WS_EX_APPWINDOW,wc.lpszClassName,L"Keythock",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,std::min(MulDiv(680,dpi,96),static_cast<int>(work.right-work.left)),std::min(MulDiv(696,dpi,96),static_cast<int>(work.bottom-work.top)),nullptr,nullptr,wc.hInstance,this);
+    if(window_){ShowWindow(window_,SW_SHOWNORMAL);SetForegroundWindow(window_);UpdateWindow(window_);}
+}
+LRESULT CALLBACK SettingsPanel::proc(HWND h,UINT m,WPARAM w,LPARAM l){
+    auto* p=reinterpret_cast<SettingsPanel*>(GetWindowLongPtrW(h,GWLP_USERDATA));if(m==WM_NCCREATE){p=static_cast<SettingsPanel*>(reinterpret_cast<CREATESTRUCTW*>(l)->lpCreateParams);p->window_=h;SetWindowLongPtrW(h,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(p));}
+    if(!p)return DefWindowProcW(h,m,w,l);try{return p->handle(m,w,l);}catch(const std::exception&){MessageBoxW(h,tr(L"Could not apply the setting."),L"Keythock",MB_ICONERROR);return 0;}
+}
+void SettingsPanel::build(){
+    items_.clear();auto add=[&](const wchar_t* cls,const wchar_t* title,DWORD style,int x,int y,int w,int h,int id=0){auto child=CreateWindowExW(0,cls,title,WS_CHILD|WS_VISIBLE|style,x,y,w,h,window_,reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),GetModuleHandleW(nullptr),nullptr);items_.push_back({child,{x,y,x+w,y+h}});return child;};
+    auto slider=[&](int x,int y,int id,int low,int high){auto h=add(TRACKBAR_CLASSW,L"",TBS_AUTOTICKS|WS_TABSTOP,x,y,375,40,id);SendMessageW(h,TBM_SETRANGEMIN,TRUE,low);SendMessageW(h,TBM_SETRANGEMAX,TRUE,high);SendMessageW(h,TBM_SETTICFREQ,(high-low)/10+1,0);return h;};
+    mute_=add(L"BUTTON",tr(L"Mute All"),BS_AUTOCHECKBOX|WS_TABSTOP,20,12,150,28,mute);
+    boost_=add(L"BUTTON",tr(L"Volume Boost (200%)"),BS_AUTOCHECKBOX|WS_TABSTOP,180,12,240,28,boost);
+    add(L"BUTTON",tr(L"Reset Volume"),BS_PUSHBUTTON|WS_TABSTOP,445,12,190,28,reset_volume);
+    keyboard_enable_=add(L"BUTTON",tr(L"Keyboard Sounds"),BS_AUTOCHECKBOX|WS_TABSTOP,20,48,370,28,enable_key);
+    boost_warning_=add(L"STATIC",tr(L"May distort above 100%"),SS_LEFT,400,42,250,36);
+    keyboard_=slider(20,78,key_volume,0,100);keyboard_value_=add(L"STATIC",L"100%",SS_LEFT,410,84,95,28);
+    mouse_enable_=add(L"BUTTON",tr(L"Mouse Sounds"),BS_AUTOCHECKBOX|WS_TABSTOP,20,122,370,28,enable_mouse);
+    mouse_=slider(20,152,mouse_volume,0,100);mouse_value_=add(L"STATIC",L"100%",SS_LEFT,410,158,95,28);
+    random_volume_=add(L"BUTTON",tr(L"Random Volume (50–100% of set volume)"),BS_AUTOCHECKBOX|WS_TABSTOP,20,196,620,28,random_volume);
+    login_=add(L"BUTTON",tr(L"Run at Startup"),BS_AUTOCHECKBOX|WS_TABSTOP,20,235,575,28,autostart);
+    system_=add(L"BUTTON",tr(L"Use Windows Repeat Settings"),BS_AUTOCHECKBOX|WS_TABSTOP,20,274,580,28,follow_system);
+    add(L"STATIC",tr(L"Repeat Delay"),SS_LEFT,20,314,170,26);delay_=slider(175,303,delay_ms,100,2000);delay_value_=add(L"STATIC",L"500 ms",SS_LEFT,560,314,90,26);
+    add(L"STATIC",tr(L"Repeat Rate"),SS_LEFT,20,357,170,26);hz_=slider(175,346,repeat_hz,1,40);hz_value_=add(L"STATIC",L"30 Hz",SS_LEFT,560,357,90,26);
+    handoff_=add(L"BUTTON",tr(L"Resume Other Held Keys"),BS_AUTOCHECKBOX|WS_TABSTOP,20,395,600,28,handoff);
+    functions_=add(L"BUTTON",tr(L"Repeat Sounds for Special Keys (Esc, Tab, F1-F12, modifiers)"),BS_AUTOCHECKBOX|WS_TABSTOP,20,429,620,28,repeat_functions);
+    shortcuts_=add(L"BUTTON",tr(L"Repeat Sounds for Shortcuts (Ctrl / Alt / Win)"),BS_AUTOCHECKBOX|WS_TABSTOP,20,462,620,28,repeat_shortcuts);
+    add(L"BUTTON",tr(L"Skin Editor"),BS_PUSHBUTTON|WS_TABSTOP,20,505,195,34,edit_skin);add(L"BUTTON",tr(L"Use Default Sounds"),BS_PUSHBUTTON|WS_TABSTOP,225,505,195,34,default_skin);add(L"BUTTON",tr(L"Open Skin Folder"),BS_PUSHBUTTON|WS_TABSTOP,430,505,210,34,open_assets);
+    skin_=add(L"STATIC",L"",SS_LEFT|SS_ENDELLIPSIS|SS_NOPREFIX|SS_NOTIFY,20,552,620,30,active_skin_id);auto languages=add(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,345,586,295,190,language_id);
+    add(L"STATIC",tr(L"Language (applies on restart)"),SS_LEFT,20,589,320,28);
+    int selected=0;
+    const auto& options=ui_languages();
+    for(std::size_t i=0;i<options.size();++i){
+        const auto& option=options[i];
+        SendMessageW(languages,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(option.first.empty()?tr(L"Follow Windows"):option.second));
+        if(settings_.language==option.first)selected=static_cast<int>(i);
+    }
+    SendMessageW(languages,CB_SETCURSEL,selected,0);
+    sync();layout();
+}
+void SettingsPanel::layout(){if(items_.empty())return;RECT r{};GetClientRect(window_,&r);double sx=r.right/660.0,sy=r.bottom/638.0;int px=std::max(14,static_cast<int>(17*std::min(sx,sy)));HFONT next=CreateFontW(-px,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");for(auto& i:items_){MoveWindow(i.h,static_cast<int>(i.rect.left*sx),static_cast<int>(i.rect.top*sy),static_cast<int>((i.rect.right-i.rect.left)*sx),static_cast<int>((i.rect.bottom-i.rect.top)*sy),TRUE);SendMessageW(i.h,WM_SETFONT,reinterpret_cast<WPARAM>(next),TRUE);}if(font_)DeleteObject(font_);font_=next;}
+void SettingsPanel::update_values(){SetWindowTextW(keyboard_value_,(std::to_wstring(settings_.keyboard_volume)+L"%").c_str());SetWindowTextW(mouse_value_,(std::to_wstring(settings_.mouse_volume)+L"%").c_str());SetWindowTextW(delay_value_,(std::to_wstring(settings_.repeat_delay_ms)+L" ms").c_str());SetWindowTextW(hz_value_,(std::to_wstring(settings_.repeat_hz)+L" Hz").c_str());EnableWindow(delay_,!settings_.system_repeat);EnableWindow(hz_,!settings_.system_repeat);
+    auto label=std::wstring(tr(L"Now using:"));
+    if(label.back()!=L'：') label+=L' ';
+    label+=skin_name_();
+    SetWindowTextW(skin_,label.c_str());
+}
+void SettingsPanel::sync(){if(!window_||!keyboard_)return;check(keyboard_enable_,settings_.keyboard_enabled);check(mouse_enable_,settings_.mouse_enabled);check(login_,login_enabled());check(system_,settings_.system_repeat);check(handoff_,settings_.oldest_held);check(functions_,settings_.repeat_functions);check(shortcuts_,settings_.repeat_shortcuts);check(boost_,settings_.sound_boost);check(mute_,settings_.mute_all);check(random_volume_,settings_.random_volume);ShowWindow(boost_warning_,settings_.sound_boost?SW_SHOW:SW_HIDE);for(auto slider:{keyboard_,mouse_})if(SendMessageW(slider,TBM_GETRANGEMAX,0,0)!=settings_.volume_limit()){SendMessageW(slider,TBM_SETRANGEMAX,TRUE,settings_.volume_limit());SendMessageW(slider,TBM_SETTICFREQ,settings_.volume_limit()/10,0);}SendMessageW(keyboard_,TBM_SETPOS,TRUE,settings_.keyboard_volume);SendMessageW(mouse_,TBM_SETPOS,TRUE,settings_.mouse_volume);SendMessageW(delay_,TBM_SETPOS,TRUE,settings_.repeat_delay_ms);SendMessageW(hz_,TBM_SETPOS,TRUE,settings_.repeat_hz);update_values();}
+void SettingsPanel::changed(){auto next=settings_;next.keyboard_enabled=checked(keyboard_enable_);next.mouse_enabled=checked(mouse_enable_);next.sound_boost=checked(boost_);next.mute_all=checked(mute_);next.random_volume=checked(random_volume_);next.system_repeat=checked(system_);next.oldest_held=checked(handoff_);next.repeat_functions=checked(functions_);next.repeat_shortcuts=checked(shortcuts_);next.keyboard_volume=value(keyboard_);next.mouse_volume=value(mouse_);next.clamp_volumes();next.repeat_delay_ms=value(delay_);next.repeat_hz=value(hz_);change_(next);update_values();}
+LRESULT SettingsPanel::handle(UINT m,WPARAM w,LPARAM l){switch(m){
+    case WM_CREATE:build();return 0;
+    case WM_SIZE:if(w!=SIZE_MINIMIZED)layout();return 0;
+    case WM_GETMINMAXINFO:{auto* p=reinterpret_cast<MINMAXINFO*>(l);p->ptMinTrackSize={590,576};return 0;}
+    case WM_HSCROLL:changed();return 0;
+    case WM_COMMAND:
+        if(LOWORD(w)==active_skin_id){if(HIWORD(w)==STN_DBLCLK)editor_();return 0;}
+        if(LOWORD(w)==language_id){
+            if(HIWORD(w)==CBN_SELCHANGE){
+                const auto selected=SendMessageW(reinterpret_cast<HWND>(l),CB_GETCURSEL,0,0);
+                if(selected>=0&&static_cast<std::size_t>(selected)<ui_languages().size()){
+                    auto next=settings_;
+                    next.language=ui_languages()[static_cast<std::size_t>(selected)].first;
+                    change_(next);
+                }
+            }
+            return 0;
+        }
+        if(HIWORD(w)==BN_CLICKED){switch(LOWORD(w)){case autostart:if(!set_login_enabled(checked(login_))){MessageBoxW(window_,tr(L"Could not change the startup setting."),L"Keythock",MB_ICONERROR);sync();}break;case reset_volume:{auto next=settings_;next.keyboard_volume=next.mouse_volume=100;change_(next);sync();break;}case edit_skin:editor_();break;case default_skin:reset_();sync();break;case open_assets:{auto p=skins_path();std::filesystem::create_directories(p);ShellExecuteW(window_,L"open",p.c_str(),nullptr,nullptr,SW_SHOWNORMAL);break;}default:changed();break;}}return 0;
+    case WM_CLOSE:ShowWindow(window_,SW_HIDE);return 0;
+    case WM_NCDESTROY:{auto h=window_;window_=nullptr;if(font_)DeleteObject(font_);font_=nullptr;items_.clear();return DefWindowProcW(h,m,w,l);}
+    }return DefWindowProcW(window_,m,w,l);
+}
+}

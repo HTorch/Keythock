@@ -1,0 +1,31 @@
+#pragma once
+#include <windows.h>
+#include <functional>
+#include <vector>
+#include "platform/settings.hpp"
+
+namespace keythock {
+class SettingsPanel {
+public:
+    using Change=std::function<void(const Settings&)>;
+    SettingsPanel(Settings& settings,Change change,std::function<void()> editor,std::function<void()> reset,
+        std::function<std::wstring()> skin_name)
+        :settings_(settings),change_(std::move(change)),editor_(std::move(editor)),reset_(std::move(reset)),
+        skin_name_(std::move(skin_name)){}
+    ~SettingsPanel(){if(window_)DestroyWindow(window_);}
+    void show();
+    void sync();
+private:
+    HWND window_=nullptr,keyboard_=nullptr,mouse_=nullptr,keyboard_value_=nullptr,mouse_value_=nullptr,keyboard_enable_=nullptr,mouse_enable_=nullptr,login_=nullptr,system_=nullptr,delay_=nullptr,hz_=nullptr,delay_value_=nullptr,hz_value_=nullptr,handoff_=nullptr,skin_=nullptr;
+    HWND functions_=nullptr,shortcuts_=nullptr;
+    HWND boost_=nullptr,mute_=nullptr,boost_warning_=nullptr;
+    HWND random_volume_=nullptr;
+    HFONT font_=nullptr;
+    struct Item {HWND h;RECT rect;};std::vector<Item> items_;
+    Settings& settings_;Change change_;std::function<void()> editor_,reset_;
+    std::function<std::wstring()> skin_name_;
+    static LRESULT CALLBACK proc(HWND,UINT,WPARAM,LPARAM);
+    LRESULT handle(UINT,WPARAM,LPARAM);
+    void build();void layout();void update_values();void changed();
+};
+}

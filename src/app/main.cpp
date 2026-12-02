@@ -1,0 +1,274 @@
+#include <windows.h>
+#include "ui/localization.hpp"
+#include <shellapi.h>
+#include <wtsapi32.h>
+#include <chrono>
+#include <algorithm>
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include "input/raw_input.hpp"
+#include "audio/xaudio_sink.hpp"
+#include "ui/mapping_editor.hpp"
+#include "ui/settings_panel.hpp"
+#include "platform/settings.hpp"
+
+namespace {
+using namespace keythock;
+constexpr UINT tray_message = WM_APP + 2;
+constexpr UINT id_keyboard = 1, id_mouse = 2, id_exit = 3;
+constexpr UINT id_editor = 4;
+constexpr UINT id_settings=5, show_settings_message=WM_APP+3, settings_timer=99, tray_click_timer=100;
+constexpr UINT id_mute=6, keyboard_preset=1000, mouse_preset=2000;
+Time now() {
+    return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+struct LoadedSkin {
+    std::shared_ptr<const SoundBank> bank;
+    std::filesystem::path manifest;
+};
+LoadedSkin initial_skin(const Settings& settings) {
+    if(!settings.skin.empty()){
+        try{return {std::make_shared<const SoundBank>(SoundBank::native_skin(settings.skin)),settings.skin};}
+        catch(const std::exception&){OutputDebugStringW(L"Keythock: selected skin unavailable; using fallback.\n");}
+    }
+    try{
+        const auto preset=default_skin_config();
+        if(std::filesystem::is_regular_file(preset))
+            return {std::make_shared<const SoundBank>(SoundBank::native_skin(preset)),preset};
+    }catch(const std::exception&){
+        OutputDebugStringW(L"Keythock: packaged Hayyoth preset unavailable; using fallback.\n");
+    }
+    auto bank = SoundBank::builtin();
+    wchar_t buffer[32768]{};
+    auto length = GetEnvironmentVariableW(L"APPDATA", buffer, ARRAYSIZE(buffer));
+    if (length && length < ARRAYSIZE(buffer)) {
+        auto base = std::filesystem::path(buffer) / L"Mechvibes" / L"soundpacks";
+        for (const auto& config : {
+            base / L"keyboard" / L"mv-3a137eb4382f4c63bc782fb72d3af5d7" / L"config.json",
+            base / L"mouse" / L"mv-8766755ac0114af6910846c956403ee4" / L"config.json"}) {
+            try { if (std::filesystem::is_regular_file(config)) bank.import_mechvibes(config); }
+            catch (const std::exception&) { OutputDebugStringW(L"Keythock: optional Mechvibes pack unavailable or invalid.\n"); }
+        }
+    }
+    return {std::make_shared<const SoundBank>(std::move(bank)),{}};
+}
+struct App {
+    XAudioSink sink;
+    Arbiter core{sink};
+    RawInputSource input{core,[this]{sink.stop_preview();}};
+    Settings settings;
+    LoadedSkin active_skin;
+    HWND window = nullptr;
+    UINT taskbar_created = 0;
+    bool suspended = false;
+    bool ignore_tray_up = false;
+    NOTIFYICONDATAW icon{};
+    std::unique_ptr<MappingEditor> editor;
+    std::unique_ptr<SettingsPanel> panel;
+    void persist(){try{save_settings(settings);}catch(const std::exception&){OutputDebugStringW(L"Keythock: could not save settings.\n");}}
+    void schedule_save(){SetTimer(window,settings_timer,300,nullptr);}
+    void configure_repeat(){
+        Time delay=static_cast<Time>(settings.repeat_delay_ms)*1000, period=1000000/settings.repeat_hz;
+        if(settings.system_repeat){UINT d=1,s=31;SystemParametersInfoW(SPI_GETKEYBOARDDELAY,0,&d,0);SystemParametersInfoW(SPI_GETKEYBOARDSPEED,0,&s,0);delay=250000*(1+std::min(d,3u));period=static_cast<Time>(1000000.0/(2.5+27.5*std::min(s,31u)/31.0));}
+        input.reset();core.configure(delay,period,settings.oldest_held);
+    }
+    void apply(const Settings& next,bool force=false){
+        bool timing=force||settings.system_repeat!=next.system_repeat||settings.repeat_delay_ms!=next.repeat_delay_ms||settings.repeat_hz!=next.repeat_hz||settings.oldest_held!=next.oldest_held;
+        const bool language_changed=settings.language!=next.language;
+        settings=next; settings.clamp_volumes();
+        if(language_changed)persist();
+        core.randomize_volume(settings.random_volume);
+        sink.set_volume(Group::keyboard,settings.mute_all?0.f:settings.keyboard_volume/100.f);sink.set_volume(Group::mouse,settings.mute_all?0.f:settings.mouse_volume/100.f);
+        sink.set_preview_volume(settings.mute_all||settings.preview_muted?0.f:settings.preview_volume/100.f);
+        if(settings.mute_all) sink.stop_preview();
+        input.enable(Group::keyboard,settings.keyboard_enabled&&!settings.mute_all);input.enable(Group::mouse,settings.mouse_enabled&&!settings.mute_all);
+        input.repeat_policy(settings.repeat_functions,settings.repeat_shortcuts);
+        if(timing)configure_repeat();if(panel)panel->sync();if(!force)schedule_save();
+    }
+    void activate_skin(LoadedSkin next){
+        input.reset();
+        if(!sink.set_bank(next.bank)) throw std::runtime_error("Could not activate the new skin");
+        input.set_bank(next.bank);
+        active_skin=std::move(next);
+    }
+    void activate(SoundBank next,const std::filesystem::path& path) {
+        activate_skin({std::make_shared<const SoundBank>(std::move(next)),path});
+        settings.skin=path==default_skin_config()?std::filesystem::path{}:path;
+        schedule_save();if(panel)panel->sync();
+    }
+    void open_editor() {
+        if (!editor) editor=std::make_unique<MappingEditor>([this](SoundBank b,const std::filesystem::path& p){activate(std::move(b),p);},
+            [this](PCM pcm){
+                if(!pcm){sink.stop_preview();return;}
+                if(settings.mute_all) return;
+                core.reset();
+                if(!sink.preview(std::move(pcm))) throw std::runtime_error("Cannot preview audio");
+            },
+            [this](int volume,bool muted){
+                settings.preview_volume=volume;
+                settings.preview_muted=muted;
+                sink.set_preview_volume(settings.mute_all||muted?0.f:volume/100.f);
+                if(muted) sink.stop_preview();
+                schedule_save();
+            },settings.preview_volume,settings.preview_muted);
+        editor->show(active_skin.manifest);
+    }
+    std::wstring active_skin_name() const {
+        if(active_skin.manifest.empty()||active_skin.manifest==default_skin_config())
+            return tr(L"Built-in Default Sound Pack");
+        auto name=utf8_to_wide(active_skin.bank->name());
+        return name.empty()?active_skin.manifest.parent_path().filename().wstring():name;
+    }
+    void open_settings(){
+        if(!panel)panel=std::make_unique<SettingsPanel>(settings,[this](const Settings& s){apply(s);},
+            [this]{open_editor();},[this]{activate_skin(initial_skin(Settings{}));settings.skin.clear();schedule_save();},
+            [this]{return active_skin_name();});
+        panel->show();
+    }
+    void tray() {
+        icon = {};
+        icon.cbSize = sizeof(icon); icon.hWnd = window; icon.uID = 1;
+        icon.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
+        icon.uCallbackMessage = tray_message;
+        icon.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
+        lstrcpynW(icon.szTip, L"Keythock", ARRAYSIZE(icon.szTip));
+        Shell_NotifyIconW(NIM_ADD, &icon);
+    }
+    void menu() {
+        HMENU menu = CreatePopupMenu();
+        if (!menu) return;
+        AppendMenuW(menu,MF_STRING,id_settings,tr(L"Settings..."));
+        AppendMenuW(menu,MF_STRING|(settings.mute_all?MF_CHECKED:0),id_mute,tr(L"Mute All"));
+        AppendMenuW(menu, MF_STRING | (settings.keyboard_enabled ? MF_CHECKED : 0), id_keyboard, tr(L"Keyboard Sounds"));
+        AppendMenuW(menu, MF_STRING | (settings.mouse_enabled ? MF_CHECKED : 0), id_mouse, tr(L"Mouse Sounds"));
+        auto presets=[&](UINT base,int current,const wchar_t* title){auto sub=CreatePopupMenu();if(!sub)return;for(int v:{0,10,25,40,60,80,100,150,200})if(v<=settings.volume_limit()){auto text=std::to_wstring(v)+L"%";AppendMenuW(sub,MF_STRING|(current==v?MF_CHECKED:0),base+static_cast<UINT>(v),text.c_str());}AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(sub),title);};
+        presets(keyboard_preset,settings.keyboard_volume,tr(L"Keyboard Volume"));presets(mouse_preset,settings.mouse_volume,tr(L"Mouse Volume"));
+        AppendMenuW(menu, MF_STRING, id_editor, tr(L"Skin Editor..."));
+        AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+        AppendMenuW(menu, MF_STRING, id_exit, tr(L"Exit Keythock"));
+        POINT p{}; GetCursorPos(&p); SetForegroundWindow(window);
+        auto selected = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, 0, window, nullptr);
+        DestroyMenu(menu);
+        PostMessageW(window, WM_NULL, 0, 0);
+        if(selected==id_settings)open_settings();
+        if(selected==id_mute){auto next=settings;next.mute_all=!next.mute_all;apply(next);}
+        if(selected>=keyboard_preset&&selected<=keyboard_preset+200){auto next=settings;next.keyboard_volume=static_cast<int>(selected-keyboard_preset);apply(next);}
+        if(selected>=mouse_preset&&selected<=mouse_preset+200){auto next=settings;next.mouse_volume=static_cast<int>(selected-mouse_preset);apply(next);}
+        if (selected == id_keyboard) {auto next=settings;next.keyboard_enabled=!next.keyboard_enabled;apply(next);}
+        if (selected == id_mouse) {auto next=settings;next.mouse_enabled=!next.mouse_enabled;apply(next);}
+        if (selected == id_editor) open_editor();
+        if (selected == id_exit && (!editor || editor->close())) DestroyWindow(window);
+    }
+    void suspend(bool value) { suspended = value; input.reset(); }
+};
+LRESULT CALLBACK proc(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
+    auto* app = reinterpret_cast<App*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+    if (message == WM_NCCREATE) {
+        app = static_cast<App*>(reinterpret_cast<CREATESTRUCTW*>(l)->lpCreateParams);
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(app));
+        app->window = hwnd;
+    }
+    if (!app) return DefWindowProcW(hwnd, message, w, l);
+    if (message == app->taskbar_created && message) { app->tray(); return 0; }
+    switch (message) {
+        case WM_INPUT:
+            if (!app->suspended) app->input.dispatch(reinterpret_cast<HRAWINPUT>(l), now(),
+                app->editor ? app->editor->input_scope() : InputSoundScope{});
+            return DefWindowProcW(hwnd, message, w, l);
+        case WM_INPUT_DEVICE_CHANGE:
+            if (w == GIDC_REMOVAL) app->input.removed(reinterpret_cast<HANDLE>(l), now());
+            return 0;
+        case audio_changed:
+            if (w < 2) app->sink.update(static_cast<Group>(w), app->core);
+            return 0;
+        case WM_WTSSESSION_CHANGE:
+            if (w == WTS_SESSION_LOCK || w == WTS_SESSION_LOGOFF || w == WTS_CONSOLE_DISCONNECT || w == WTS_REMOTE_DISCONNECT) app->suspend(true);
+            else if (w == WTS_SESSION_UNLOCK || w == WTS_SESSION_LOGON || w == WTS_CONSOLE_CONNECT || w == WTS_REMOTE_CONNECT) app->suspend(false);
+            return 0;
+        case WM_POWERBROADCAST:
+            if (w == PBT_APMSUSPEND) app->suspend(true);
+            else if (w == PBT_APMRESUMEAUTOMATIC) app->suspend(false);
+            return TRUE;
+        case tray_message:
+            if (l == WM_RBUTTONUP) { KillTimer(hwnd,tray_click_timer); app->menu(); }
+            if (l == WM_LBUTTONDOWN) app->ignore_tray_up=false;
+            if (l == WM_LBUTTONUP && !app->ignore_tray_up &&
+                !SetTimer(hwnd,tray_click_timer,GetDoubleClickTime(),nullptr)) app->open_settings();
+            if (l == WM_LBUTTONDBLCLK) {
+                KillTimer(hwnd,tray_click_timer);
+                app->ignore_tray_up=true;
+                app->open_editor();
+            }
+            return 0;
+        case show_settings_message:app->open_settings();return 0;
+        case WM_SETTINGCHANGE:if(app->settings.system_repeat&& (w==SPI_SETKEYBOARDDELAY||w==SPI_SETKEYBOARDSPEED))app->configure_repeat();return 0;
+        case WM_TIMER:
+            if(w==settings_timer){KillTimer(hwnd,settings_timer);app->persist();}
+            if(w==tray_click_timer){KillTimer(hwnd,tray_click_timer);app->open_settings();}
+            return 0;
+        case WM_CLOSE: DestroyWindow(hwnd); return 0;
+        case WM_DESTROY:
+            KillTimer(hwnd,tray_click_timer);KillTimer(hwnd,settings_timer);app->persist();
+            app->input.stop(); app->core.reset(); app->sink.shutdown();
+            WTSUnRegisterSessionNotification(hwnd);
+            Shell_NotifyIconW(NIM_DELETE, &app->icon);
+            PostQuitMessage(0); return 0;
+    }
+    return DefWindowProcW(hwnd, message, w, l);
+}
+}
+int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR cmd, int) {
+    SetProcessDPIAware();
+    const bool background=cmd&&std::wstring(cmd).find(L"--background")!=std::wstring::npos;
+    HANDLE mutex = CreateMutexW(nullptr, TRUE, L"Local\\Keythock.Session");
+    if (!mutex) return 1;
+    if (GetLastError() == ERROR_ALREADY_EXISTS) { if(!background){auto existing=FindWindowW(L"Keythock.Main",nullptr);if(existing){DWORD process=0;GetWindowThreadProcessId(existing,&process);AllowSetForegroundWindow(process);PostMessageW(existing,show_settings_message,0,0);}} CloseHandle(mutex); return 0; }
+    const auto com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    if (FAILED(com)) { CloseHandle(mutex); return 1; }
+    App app;
+    try {
+        std::filesystem::create_directories(skins_path());
+    } catch (const std::exception&) {
+        OutputDebugStringW(L"Keythock: could not create the skin folder.\n");
+    }
+    app.settings=load_settings();
+    load_ui_language(app.settings.language);
+    app.active_skin = initial_skin(app.settings);
+    app.sink.set_bank(app.active_skin.bank);
+    app.input.set_bank(app.active_skin.bank);
+    WNDCLASSW wc{}; wc.hInstance = instance; wc.lpfnWndProc = proc; wc.lpszClassName = L"Keythock.Main";
+    int result = 0;
+    HWND window = RegisterClassW(&wc) ? CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Keythock", WS_OVERLAPPED, 0, 0, 0, 0, nullptr, nullptr, instance, &app) : nullptr;
+    if (!window || !app.sink.start(window) || !app.input.start(window)) {
+        MessageBoxW(nullptr, tr(L"Could not start audio or input."), L"Keythock", MB_ICONERROR);
+        if (window) DestroyWindow(window);
+        result = 1;
+    } else {
+        app.taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
+        WTSRegisterSessionNotification(window, NOTIFY_FOR_THIS_SESSION);
+        app.apply(app.settings,true);
+        app.tray();
+        if(!background)app.open_settings();
+        MSG msg{};
+        bool running = true;
+        while (running) {
+            while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+                if (msg.message == WM_QUIT) { running = false; break; }
+                if(!app.editor || !app.editor->translate(msg)){
+                    TranslateMessage(&msg); DispatchMessageW(&msg);
+                }
+                if (!app.suspended) app.core.tick(now());
+            }
+            if (!running) break;
+            const auto time = now();
+            app.core.tick(time);
+            const auto due = app.core.deadline();
+            const DWORD timeout = due ? static_cast<DWORD>((std::max)(Time{0}, (*due - time + 999) / 1000)) : INFINITE;
+            MsgWaitForMultipleObjectsEx(0, nullptr, timeout, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+        }
+    }
+    CoUninitialize();
+    CloseHandle(mutex);
+    return result;
+}

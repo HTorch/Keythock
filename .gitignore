@@ -1,0 +1,9 @@
+/build/
+/out/
+/dist/
+/.vs/
+/assets/skins/*
+!/assets/skins/default/
+!/assets/skins/example/
+/settings.json
+/portable.flag

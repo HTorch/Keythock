@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Keythock native skin v1",
+  "type": "object",
+  "required": ["schema_version", "id", "name"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "author": { "type": "string" },
+    "keyboard": {
+      "type": "object", "required": ["default"],
+      "properties": { "default": { "$ref": "#/$defs/binding" }, "keys": { "$ref": "#/$defs/map" } }
+    },
+    "mouse": {
+      "type": "object", "required": ["default"],
+      "properties": { "default": { "$ref": "#/$defs/binding" }, "buttons": { "$ref": "#/$defs/map" } }
+    }
+  },
+  "anyOf": [{ "required": ["keyboard"] }, { "required": ["mouse"] }],
+  "$defs": {
+    "path": { "type": "string", "minLength": 1, "description": "Relative path to a single audio file inside this skin." },
+    "binding": {
+      "type": "object",
+      "properties": {
+        "press": { "$ref": "#/$defs/path" },
+        "release": { "anyOf": [{ "$ref": "#/$defs/path" }, { "type": "null" }] },
+        "repeat_sound": { "anyOf": [{ "$ref": "#/$defs/path" }, { "type": "null" }] },
+        "repeat": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "map": { "type": "object", "maxProperties": 1024, "additionalProperties": { "$ref": "#/$defs/binding" } }
+  }
+}

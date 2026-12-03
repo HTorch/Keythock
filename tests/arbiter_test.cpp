@@ -75,5 +75,16 @@ int main() {
     a.randomize_volume(false);
     a.down(k,A,b,0);
     CHECK(sink.events.back().gain==1.f);
+    a.enable_repeat(false);
+    const auto before=sink.events.size();
+    a.down(k,A,click,0);
+    a.tick(1000);
+    a.up(k,A,1001);
+    CHECK(sink.events.size()==before+2 && sink.events[before].kind==Kind::press &&
+        sink.events.back().kind==Kind::release && !a.deadline());
+    a.enable_repeat(true);
+    a.down(k,A,click,0);
+    a.tick(100);
+    CHECK(sink.events.back().kind==Kind::repeat);
     return EXIT_SUCCESS;
 }

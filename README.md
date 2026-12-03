@@ -2,6 +2,8 @@
 
 An independent native Windows keyboard and mouse sound application inspired by Thock.
 
+Hayyoth’s keyboard sounded so good in his terminal video that it inspired Keythock’s default sound pack. [Hear the original recording on YouTube](https://www.youtube.com/watch?v=WLih6RtW_hE).
+
 ## Development status
 
 The initial implementation includes physical Raw Input, two independent single-voice audio groups, deterministic hold ownership, XAudio2.8 playback, an offline sound bank, read-only Mechvibes import, a native visual mapping editor, persisted settings, and portable client packaging. Older Windows runtime verification remains in development. See `plan.md` for the complete plan.

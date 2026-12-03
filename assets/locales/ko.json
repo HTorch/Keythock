@@ -81,5 +81,6 @@
   "Type here to test keyboard sounds": "여기에 입력해 키보드 소리 테스트",
   "Test Click": "클릭 테스트",
   "Test Scroll": "휠 테스트",
-  "Random Volume (50–100% of set volume)": "무작위 음량 (설정값의 50–100%)"
+  "Random Volume (50–100% of set volume)": "무작위 음량 (설정값의 50–100%)",
+  "Repeat sounds while holding keys": "키를 누르고 있을 때 소리 반복"
 }

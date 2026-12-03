@@ -42,6 +42,7 @@ public:
     void reset(Group);
     void suppress_repeat(Group, bool, Time);
     void randomize_volume(bool enabled) { random_volume_=enabled; }
+    void enable_repeat(bool enabled);
     std::optional<Key> owner(Group) const;
     std::optional<Time> deadline() const;
 private:
@@ -62,6 +63,7 @@ private:
     Time delay_ = 500000, period_ = 33333;
     bool oldest_held_ = true;
     bool random_volume_ = false;
+    bool repeat_enabled_ = true;
     std::minstd_rand random_;
     std::uint64_t sequence_ = 0, generation_ = 0;
 };

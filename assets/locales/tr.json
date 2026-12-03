@@ -81,5 +81,6 @@
   "Type here to test keyboard sounds": "Klavye seslerini sınamak için buraya yazın",
   "Test Click": "Tıklamayı dene",
   "Test Scroll": "Kaydırmayı dene",
-  "Random Volume (50–100% of set volume)": "Rastgele ses düzeyi (ayarlanan düzeyin %50–100’ü)"
+  "Random Volume (50–100% of set volume)": "Rastgele ses düzeyi (ayarlanan düzeyin %50–100’ü)",
+  "Repeat sounds while holding keys": "Tuşlar basılıyken sesleri yinele"
 }

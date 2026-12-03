@@ -81,5 +81,6 @@
   "Type here to test keyboard sounds": "在這裡輸入以測試鍵盤音效",
   "Test Click": "點擊測試",
   "Test Scroll": "滾輪測試",
-  "Random Volume (50–100% of set volume)": "隨機音量（設定音量的 50%–100%）"
+  "Random Volume (50–100% of set volume)": "隨機音量（設定音量的 50%–100%）",
+  "Repeat sounds while holding keys": "長按時重複播放音效"
 }

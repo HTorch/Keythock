@@ -6,7 +6,7 @@
 namespace keythock {
 struct Settings {
     bool keyboard_enabled=true, mouse_enabled=true, system_repeat=true, oldest_held=true;
-    bool repeat_functions=false, repeat_shortcuts=false;
+    bool repeat_functions=false, repeat_shortcuts=false, repeat_enabled=true;
     bool sound_boost=false, mute_all=false, random_volume=false;
     bool preview_muted=false;
     int preview_volume=65;

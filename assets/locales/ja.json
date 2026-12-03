@@ -81,5 +81,6 @@
   "Type here to test keyboard sounds": "ここに入力してキー音をテスト",
   "Test Click": "クリックをテスト",
   "Test Scroll": "ホイールをテスト",
-  "Random Volume (50–100% of set volume)": "音量をランダムにする（設定値の50〜100%）"
+  "Random Volume (50–100% of set volume)": "音量をランダムにする（設定値の50〜100%）",
+  "Repeat sounds while holding keys": "キーを長押ししたときに音を繰り返す"
 }

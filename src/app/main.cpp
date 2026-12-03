@@ -79,6 +79,7 @@ struct App {
         settings=next; settings.clamp_volumes();
         if(language_changed)persist();
         core.randomize_volume(settings.random_volume);
+        core.enable_repeat(settings.repeat_enabled);
         sink.set_volume(Group::keyboard,settings.mute_all?0.f:settings.keyboard_volume/100.f);sink.set_volume(Group::mouse,settings.mute_all?0.f:settings.mouse_volume/100.f);
         sink.set_preview_volume(settings.mute_all||settings.preview_muted?0.f:settings.preview_volume/100.f);
         if(settings.mute_all) sink.stop_preview();

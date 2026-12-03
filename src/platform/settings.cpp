@@ -11,8 +11,7 @@ using Json=nlohmann::json;
 constexpr const wchar_t* run_key=L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 fs::path executable_path(){ wchar_t p[32768]{}; auto n=GetModuleFileNameW(nullptr,p,ARRAYSIZE(p)); if(!n||n>=ARRAYSIZE(p))throw std::runtime_error("Cannot resolve executable path");return fs::path(p); }
 fs::path data_path(){
-    auto exe=executable_path().parent_path(); if(fs::is_regular_file(exe/L"portable.flag"))return exe;
-    wchar_t p[32768]{};auto n=GetEnvironmentVariableW(L"APPDATA",p,ARRAYSIZE(p)); if(!n||n>=ARRAYSIZE(p))throw std::runtime_error("APPDATA unavailable");return fs::path(p)/L"Keythock";
+    return executable_path().parent_path();
 }
 fs::path skins_path(){ return data_path()/L"assets"/L"skins"; }
 fs::path default_skin_config(){

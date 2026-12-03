@@ -32,6 +32,7 @@ Settings load_settings(){
         loaded.keyboard_volume=j.value("keyboard_volume",100);loaded.mouse_volume=j.value("mouse_volume",100);loaded.clamp_volumes();
         loaded.system_repeat=j.value("system_repeat",true);loaded.oldest_held=j.value("oldest_held",true);
         loaded.repeat_functions=j.value("repeat_functions",false); loaded.repeat_shortcuts=j.value("repeat_shortcuts",false);
+        loaded.repeat_enabled=j.value("repeat_enabled",true);
         loaded.repeat_delay_ms=std::clamp(j.value("repeat_delay_ms",500),100,2000);loaded.repeat_hz=std::clamp(j.value("repeat_hz",30),1,40);
         loaded.language=j.value("language",std::string{});
         loaded.skin=fs::u8path(j.value("skin",std::string{}));return loaded;
@@ -44,6 +45,7 @@ void save_settings(const Settings& s){
         {"keyboard_volume",s.keyboard_volume},{"mouse_volume",s.mouse_volume},{"sound_boost",s.sound_boost},{"mute_all",s.mute_all},{"system_repeat",s.system_repeat},
         {"preview_volume",s.preview_volume},{"preview_muted",s.preview_muted},
         {"random_volume",s.random_volume},
+        {"repeat_enabled",s.repeat_enabled},
         {"oldest_held",s.oldest_held},{"repeat_functions",s.repeat_functions},{"repeat_shortcuts",s.repeat_shortcuts},{"repeat_delay_ms",s.repeat_delay_ms},{"repeat_hz",s.repeat_hz},{"skin",s.skin.u8string()},{"language",s.language}};
     auto attributes=GetFileAttributesW(temp.c_str());if(attributes!=INVALID_FILE_ATTRIBUTES)throw std::runtime_error("Settings temporary file already exists");
     struct Cleanup{fs::path p;~Cleanup(){std::error_code ec;fs::remove(p,ec);}}cleanup{temp};

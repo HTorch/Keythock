@@ -13,6 +13,9 @@ void Arbiter::configure(Time delay, Time period, bool oldest_held) {
     if (delay <= 0 || period <= 0) throw std::invalid_argument("invalid repeat timing");
     reset(); delay_ = delay; period_ = period; oldest_held_ = oldest_held;
 }
+void Arbiter::enable_repeat(bool enabled) {
+    if (repeat_enabled_ != enabled) { reset(); repeat_enabled_ = enabled; }
+}
 void Arbiter::play(Group g, Key key, Kind kind, const std::string& clip, float gain) {
     if (clip.empty()) return;
     Command command{g, key, kind, clip, ++generation_, random_volume_ ? gain : 1.f};
@@ -25,7 +28,7 @@ void Arbiter::down(Group g, Key key, Binding binding, Time now) {
     const float gain = random_volume_ ? std::uniform_real_distribution<float>(0.5f, 1.f)(random_) : 1.f;
     auto& b = s.held.emplace(key, Held{std::move(binding), ++sequence_, gain}).first->second.binding;
     play(g, key, Kind::press, b.press, gain);
-    if (!s.owner && b.repeat) { s.owner = key; s.next = now + delay_; }
+    if (!s.owner && b.repeat && repeat_enabled_) { s.owner = key; s.next = now + delay_; }
 }
 void Arbiter::handoff(State& s, Time now) {
     s.owner.reset();

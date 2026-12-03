@@ -20,6 +20,7 @@ private:
     HWND functions_=nullptr,shortcuts_=nullptr;
     HWND boost_=nullptr,mute_=nullptr,boost_warning_=nullptr;
     HWND random_volume_=nullptr;
+    HWND repeat_enabled_=nullptr;
     HFONT font_=nullptr;
     struct Item {HWND h;RECT rect;};std::vector<Item> items_;
     Settings& settings_;Change change_;std::function<void()> editor_,reset_;

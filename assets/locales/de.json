@@ -81,5 +81,6 @@
   "Type here to test keyboard sounds": "Hier tippen, um Tastaturtöne zu testen",
   "Test Click": "Klick testen",
   "Test Scroll": "Rad testen",
-  "Random Volume (50–100% of set volume)": "Zufällige Lautstärke (50–100 % des eingestellten Werts)"
+  "Random Volume (50–100% of set volume)": "Zufällige Lautstärke (50–100 % des eingestellten Werts)",
+  "Repeat sounds while holding keys": "Töne beim Gedrückthalten wiederholen"
 }

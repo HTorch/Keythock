@@ -81,5 +81,6 @@
   "Type here to test keyboard sounds": "Печатайте здесь для проверки клавиатуры",
   "Test Click": "Проверка клика",
   "Test Scroll": "Проверка колеса",
-  "Random Volume (50–100% of set volume)": "Случайная громкость (50–100% от заданной)"
+  "Random Volume (50–100% of set volume)": "Случайная громкость (50–100% от заданной)",
+  "Repeat sounds while holding keys": "Повторять звуки при удержании клавиш"
 }

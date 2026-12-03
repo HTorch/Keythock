@@ -81,5 +81,6 @@
   "Type here to test keyboard sounds": "Digite aqui para testar o teclado",
   "Test Click": "Testar clique",
   "Test Scroll": "Testar rolagem",
-  "Random Volume (50–100% of set volume)": "Volume aleatório (50–100% do nível definido)"
+  "Random Volume (50–100% of set volume)": "Volume aleatório (50–100% do nível definido)",
+  "Repeat sounds while holding keys": "Repetir sons ao manter as teclas pressionadas"
 }

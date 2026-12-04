@@ -28,7 +28,7 @@ Keythock follows the Windows display language by default. To choose a language, 
 
 ## Make a skin
 
-1. Double-click the tray icon or click **Skin Editor** in Settings. Choose **New Skin** to create `skin.json` in a dedicated folder under the portable client's `assets/skins` directory.
+1. Click **Skin Editor** in Settings. Choose **New Skin** to create `skin.json` in a dedicated folder under the portable client's `assets/skins` directory.
 2. Use **Import Audio** or drag files into the Sound Library. To assign a file directly, drag it onto a key.
 3. Select an audio asset in the Sound Library. Click one key or drag a selection rectangle. Hold Ctrl to add keys to the selection or toggle an individual key.
 4. Choose **Press**, **Release**, or **Repeat Sound**, then click **Apply to Selection**. To use a file as a group default, click the corresponding default button. Green keys have overrides and blue keys are selected. **Reset Selected Keys** clears per-key overrides. **Reset Entire Skin** also resets both groups’ default sounds and repeat settings.

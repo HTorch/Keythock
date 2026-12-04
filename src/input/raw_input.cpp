@@ -61,8 +61,8 @@ void RawInputSource::dispatch(HRAWINPUT input, Time now, const InputSoundScope& 
     if (raw.header.dwType == RIM_TYPEKEYBOARD && keyboard_) {
         const auto& k = raw.data.keyboard;
         if (k.VKey == 0xff || k.MakeCode == KEYBOARD_OVERRUN_MAKE_CODE) return;
-        if (!k.MakeCode) return;
-        unsigned code = k.MakeCode;
+        if (!k.MakeCode && k.VKey != VK_TAB) return;
+        unsigned code = k.MakeCode ? k.MakeCode : 0x0f;
         if (k.Flags & RI_KEY_E0) code |= 0x100;
         if (k.Flags & RI_KEY_E1) code |= 0x200;
         // Print Screen can carry an artificial extended Shift prefix.
@@ -78,12 +78,13 @@ void RawInputSource::dispatch(HRAWINPUT input, Time now, const InputSoundScope& 
         }
         else {
             const bool pause = k.VKey == VK_PAUSE;
-            if(keyboard_quiet){
+            const bool switching_window = k.VKey == VK_TAB && (GetAsyncKeyState(VK_MENU) & 0x8000);
+            if(keyboard_quiet && !switching_window){
                 // Pause can arrive without a separate key-up packet.
                 if(!pause) quiet_keys_.insert(key);
                 return;
             }
-            if(quiet_keys_.count(key)) return;
+            if(quiet_keys_.count(key) && !switching_window) return;
             if(keyboard_test&&before_test_) before_test_();
             auto id=pause?std::string("Pause"):physical_id(Group::keyboard,code);
             if (bank_ && k.VKey>=VK_F13 && k.VKey<=VK_F24) {
@@ -93,8 +94,13 @@ void RawInputSource::dispatch(HRAWINPUT input, Time now, const InputSoundScope& 
             auto binding = bank_ ? bank_->binding(Group::keyboard,id) : Binding{"keyboard", "", "", true};
             const bool explicit_on=bank_&&bank_->explicit_repeat(Group::keyboard,id).value_or(false);
             if (pause || (!repeat_functions_&&!explicit_on&&(function_key(code)||(k.VKey>=VK_F1&&k.VKey<=VK_F24))) || (!repeat_shortcuts_&&!shortcut_modifiers_.empty())) binding.repeat = false;
+            if (switching_window && !repeat_shortcuts_) {
+                // The system switcher can consume Tab's key-up. Treat each make as a tap.
+                core_.up(Group::keyboard, key, now);
+                binding.repeat = false;
+            }
             core_.down(Group::keyboard, key, std::move(binding), now);
-            if (pause) core_.up(Group::keyboard, key, now);
+            if (pause || (switching_window && !repeat_shortcuts_)) core_.up(Group::keyboard, key, now);
         }
     } else if (raw.header.dwType == RIM_TYPEMOUSE && mouse_) {
         struct Button { USHORT down, up; unsigned code; };

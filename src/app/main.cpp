@@ -18,7 +18,7 @@ using namespace keythock;
 constexpr UINT tray_message = WM_APP + 2;
 constexpr UINT id_keyboard = 1, id_mouse = 2, id_exit = 3;
 constexpr UINT id_editor = 4;
-constexpr UINT id_settings=5, show_settings_message=WM_APP+3, settings_timer=99, tray_click_timer=100;
+constexpr UINT id_settings=5, show_settings_message=WM_APP+3, settings_timer=99;
 constexpr UINT id_mute=6, keyboard_preset=1000, mouse_preset=2000;
 Time now() {
     return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -62,7 +62,6 @@ struct App {
     HWND window = nullptr;
     UINT taskbar_created = 0;
     bool suspended = false;
-    bool ignore_tray_up = false;
     NOTIFYICONDATAW icon{};
     std::unique_ptr<MappingEditor> editor;
     std::unique_ptr<SettingsPanel> panel;
@@ -192,25 +191,17 @@ LRESULT CALLBACK proc(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
             else if (w == PBT_APMRESUMEAUTOMATIC) app->suspend(false);
             return TRUE;
         case tray_message:
-            if (l == WM_RBUTTONUP) { KillTimer(hwnd,tray_click_timer); app->menu(); }
-            if (l == WM_LBUTTONDOWN) app->ignore_tray_up=false;
-            if (l == WM_LBUTTONUP && !app->ignore_tray_up &&
-                !SetTimer(hwnd,tray_click_timer,GetDoubleClickTime(),nullptr)) app->open_settings();
-            if (l == WM_LBUTTONDBLCLK) {
-                KillTimer(hwnd,tray_click_timer);
-                app->ignore_tray_up=true;
-                app->open_editor();
-            }
+            if (l == WM_RBUTTONUP) app->menu();
+            if (l == WM_LBUTTONUP || l == WM_LBUTTONDBLCLK) app->open_settings();
             return 0;
         case show_settings_message:app->open_settings();return 0;
         case WM_SETTINGCHANGE:if(app->settings.system_repeat&& (w==SPI_SETKEYBOARDDELAY||w==SPI_SETKEYBOARDSPEED))app->configure_repeat();return 0;
         case WM_TIMER:
             if(w==settings_timer){KillTimer(hwnd,settings_timer);app->persist();}
-            if(w==tray_click_timer){KillTimer(hwnd,tray_click_timer);app->open_settings();}
             return 0;
         case WM_CLOSE: DestroyWindow(hwnd); return 0;
         case WM_DESTROY:
-            KillTimer(hwnd,tray_click_timer);KillTimer(hwnd,settings_timer);app->persist();
+            KillTimer(hwnd,settings_timer);app->persist();
             app->input.stop(); app->core.reset(); app->sink.shutdown();
             WTSUnRegisterSessionNotification(hwnd);
             Shell_NotifyIconW(NIM_DELETE, &app->icon);

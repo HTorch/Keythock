@@ -111,7 +111,7 @@ struct App {
                 sink.set_preview_volume(settings.mute_all||muted?0.f:volume/100.f);
                 if(muted) sink.stop_preview();
                 schedule_save();
-            },settings.preview_volume,settings.preview_muted);
+            },settings.preview_volume,settings.preview_muted,[this]{open_settings();});
         editor->show(active_skin.manifest);
     }
     std::wstring active_skin_name() const {

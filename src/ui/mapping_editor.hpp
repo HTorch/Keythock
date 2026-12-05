@@ -13,9 +13,9 @@ public:
     using Activate = std::function<void(SoundBank, const std::filesystem::path&)>;
     using Preview = std::function<void(PCM)>;
     using PreviewSettings = std::function<void(int, bool)>;
-    MappingEditor(Activate activate, Preview preview, PreviewSettings preview_settings, int volume, bool muted)
+    MappingEditor(Activate activate, Preview preview, PreviewSettings preview_settings, int volume, bool muted, std::function<void()> on_close)
         : activate_(std::move(activate)), preview_(std::move(preview)),
-          preview_settings_(std::move(preview_settings)), preview_volume_(volume), preview_muted_(muted) {}
+          preview_settings_(std::move(preview_settings)), preview_volume_(volume), preview_muted_(muted), on_close_(std::move(on_close)) {}
     ~MappingEditor(){if(hwnd_)DestroyWindow(hwnd_);}
     void show(const std::filesystem::path& active_manifest);
     bool close();
@@ -46,6 +46,7 @@ private:
     PreviewSettings preview_settings_;
     int preview_volume_;
     bool preview_muted_;
+    std::function<void()> on_close_;
     std::vector<Tile> tiles_;
     std::vector<Target> selected_;
     std::vector<std::string> assets_;

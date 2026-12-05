@@ -753,7 +753,7 @@ LRESULT MappingEditor::handle(UINT msg,WPARAM w,LPARAM l){
         }
         return 0;
     case WM_DROPFILES:drop_files(reinterpret_cast<HDROP>(w),false);return 0;
-    case WM_CLOSE:close();return 0;
+    case WM_CLOSE:if(close()) on_close_();return 0;
     case WM_NCDESTROY:{
         const auto window=hwnd_;
         hwnd_=nullptr;

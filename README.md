@@ -24,7 +24,9 @@ Keythock ships with one Hayyoth keyboard and mouse preset at `assets/skins/defau
 
 For a tested portable client ZIP, run `scripts/build-client.ps1` (pass `-CMake` if needed). It builds, tests the bundled preset and any locally installed Hayyoth fixtures, then creates a timestamped ZIP and SHA256 file under `dist/`.
 
-Keythock follows the Windows display language by default. To choose a language, use **Language** in **Settings**, then exit Keythock from the tray and reopen it. The portable ZIP includes the UTF-8 translation files under `assets/locales/` next to the executable. For translation edits, use `en.json` as the key reference. Missing translations fall back to English.
+Single-click or double-click the tray icon to open **Settings**. To edit a skin, click **Skin Editor** in Settings.
+
+Keythock follows the Windows display language by default. Choose **Language** in Settings to switch languages immediately. The portable ZIP includes the UTF-8 translation files under `assets/locales/` next to the executable. For translation edits, use `en.json` as the key reference. Missing translations fall back to English.
 
 ## Make a skin
 

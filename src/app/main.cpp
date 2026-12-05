@@ -75,8 +75,9 @@ struct App {
     void apply(const Settings& next,bool force=false){
         bool timing=force||settings.system_repeat!=next.system_repeat||settings.repeat_delay_ms!=next.repeat_delay_ms||settings.repeat_hz!=next.repeat_hz||settings.oldest_held!=next.oldest_held;
         const bool language_changed=settings.language!=next.language;
+        const bool startup_changed=settings.silent_startup!=next.silent_startup;
         settings=next; settings.clamp_volumes();
-        if(language_changed)persist();
+        if(language_changed||startup_changed)persist();
         core.randomize_volume(settings.random_volume);
         core.enable_repeat(settings.repeat_enabled);
         sink.set_volume(Group::keyboard,settings.mute_all?0.f:settings.keyboard_volume/100.f);sink.set_volume(Group::mouse,settings.mute_all?0.f:settings.mouse_volume/100.f);
@@ -194,7 +195,9 @@ LRESULT CALLBACK proc(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
             if (l == WM_RBUTTONUP) app->menu();
             if (l == WM_LBUTTONUP || l == WM_LBUTTONDBLCLK) app->open_settings();
             return 0;
-        case show_settings_message:app->open_settings();return 0;
+        case show_settings_message:
+            if(!app->settings.silent_startup)app->open_settings();
+            return 0;
         case WM_SETTINGCHANGE:if(app->settings.system_repeat&& (w==SPI_SETKEYBOARDDELAY||w==SPI_SETKEYBOARDSPEED))app->configure_repeat();return 0;
         case WM_TIMER:
             if(w==settings_timer){KillTimer(hwnd,settings_timer);app->persist();}
@@ -241,7 +244,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR cmd, int) {
         WTSRegisterSessionNotification(window, NOTIFY_FOR_THIS_SESSION);
         app.apply(app.settings,true);
         app.tray();
-        if(!background)app.open_settings();
+        if(!background&&!app.settings.silent_startup)app.open_settings();
         MSG msg{};
         bool running = true;
         while (running) {

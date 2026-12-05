@@ -6,6 +6,7 @@
   "Mouse Sounds": "マウス音",
   "May distort above 100%": "100% を超えると音がひずむ場合があります",
   "Run at Startup": "Windows 起動時に実行",
+  "Start silently next time": "次回はウィンドウを表示せずに起動",
   "Use Windows Repeat Settings": "Windows のキーリピート設定を使う",
   "Repeat Delay": "リピート開始までの時間",
   "Repeat Rate": "リピート速度",

@@ -42,6 +42,13 @@ private:
         float volume = 1.f;
         float gain = 1.f;
     };
+    struct KeyboardVoice {
+        IXAudio2SourceVoice* voice = nullptr;
+        const Clip* clip = nullptr;
+        Kind kind = Kind::press;
+        float gain = 1.f;
+    };
+    std::array<KeyboardVoice,8> keyboard_voices_;
     std::array<Channel,2> channels_;
     HMODULE module_ = nullptr;
     IXAudio2* engine_ = nullptr;
@@ -51,6 +58,9 @@ private:
     float preview_volume_ = 0.65f;
     std::shared_ptr<const SoundBank> bank_;
     bool replace_group_voices();
+    void play_keyboard(Channel&, const Command&);
+    void destroy_keyboard_voices();
+    bool keyboard_busy() const;
     Channel& channel(Group g) { return channels_[static_cast<unsigned>(g)]; }
 };
 }

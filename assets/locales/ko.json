@@ -19,7 +19,7 @@
   "Built-in Default Sound Pack": "내장 기본 사운드팩",
   "Could not apply the setting.": "설정을 적용하지 못했습니다.",
   "Could not change the startup setting.": "시작 설정을 변경하지 못했습니다.",
-  "Language (applies on restart)": "언어 (다시 시작하면 적용)",
+  "Language": "언어",
   "Follow Windows": "Windows 설정 따르기",
   "Settings...": "설정…",
   "Keyboard Volume": "키보드 볼륨",

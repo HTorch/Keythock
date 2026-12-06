@@ -269,45 +269,45 @@ void MappingEditor::controls() {
     };
     shortcuts_=CreateAcceleratorTableW(accelerators,ARRAYSIZE(accelerators));
     auto child=[&](const wchar_t* cls,const wchar_t* text,DWORD style,int x,int y,int width,int height,int id){
-        auto h=CreateWindowExW(0,cls,text,WS_CHILD|WS_VISIBLE|style,x,y,width,height,hwnd_,reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),GetModuleHandleW(nullptr),nullptr);
-        controls_.push_back({h,{x,y,x+width,y+height}}); return h;
+        auto h=CreateWindowExW(0,cls,tr(text),WS_CHILD|WS_VISIBLE|style,x,y,width,height,hwnd_,reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),GetModuleHandleW(nullptr),nullptr);
+        controls_.push_back({h,{x,y,x+width,y+height},text}); return h;
     };
     auto button=[&](const wchar_t* text,int x,int y,int width,int id){ return child(L"BUTTON",text,BS_PUSHBUTTON,x,y,width,28,id); };
-    button(tr(L"New Skin"),12,12,90,new_skin); button(tr(L"Open Skin"),108,12,125,open_skin); button(tr(L"Import Audio"),239,12,135,import_audio);
-    button(tr(L"Refresh"),380,12,115,rescan); button(tr(L"Save and Apply"),501,12,190,save_skin); button(tr(L"Undo"),697,12,100,undo); button(tr(L"Redo"),803,12,105,redo);
-    random_button_=button(tr(L"Randomize Selected"),914,12,206,randomize);
+    button(L"New Skin",12,12,90,new_skin); button(L"Open Skin",108,12,125,open_skin); button(L"Import Audio",239,12,135,import_audio);
+    button(L"Refresh",380,12,115,rescan); button(L"Save and Apply",501,12,190,save_skin); button(L"Undo",697,12,100,undo); button(L"Redo",803,12,105,redo);
+    random_button_=button(L"Randomize Selected",914,12,206,randomize);
     layout_=child(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL,12,48,110,100,layout_id);
     for(auto s:{L"ANSI",L"ISO",L"JIS"}) SendMessageW(layout_,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(s)); SendMessageW(layout_,CB_SETCURSEL,0,0);
-    child(L"BUTTON",tr(L"Press"),BS_AUTORADIOBUTTON|WS_GROUP|WS_TABSTOP,130,48,105,28,press_id);
-    child(L"BUTTON",tr(L"Release"),BS_AUTORADIOBUTTON,240,48,123,28,release_id);
-    child(L"BUTTON",tr(L"Repeat Sound"),BS_AUTORADIOBUTTON,368,48,170,28,repeat_id);
+    child(L"BUTTON",L"Press",BS_AUTORADIOBUTTON|WS_GROUP|WS_TABSTOP,130,48,105,28,press_id);
+    child(L"BUTTON",L"Release",BS_AUTORADIOBUTTON,240,48,123,28,release_id);
+    child(L"BUTTON",L"Repeat Sound",BS_AUTORADIOBUTTON,368,48,170,28,repeat_id);
     CheckRadioButton(hwnd_,press_id,repeat_id,press_id);
-    child(L"BUTTON",tr(L"Apply to Selection"),BS_PUSHBUTTON|WS_GROUP,545,48,175,28,apply_sound);
-    restore_button_=button(tr(L"Reset Selected Keys"),726,48,190,restore_default);
-    restore_all_button_=button(tr(L"Reset Entire Skin"),922,48,198,restore_all);
-    button(tr(L"Repeat On"),12,489,150,repeat_on); button(tr(L"Repeat Off"),168,489,150,repeat_off);
-    child(L"STATIC",tr(L"Sound Library"),SS_LEFT,825,94,290,22,0);
-    child(L"STATIC",tr(L"Drop audio files here"),SS_LEFT,825,116,290,24,0);
+    child(L"BUTTON",L"Apply to Selection",BS_PUSHBUTTON|WS_GROUP,545,48,175,28,apply_sound);
+    restore_button_=button(L"Reset Selected Keys",726,48,190,restore_default);
+    restore_all_button_=button(L"Reset Entire Skin",922,48,198,restore_all);
+    button(L"Repeat On",12,489,150,repeat_on); button(L"Repeat Off",168,489,150,repeat_off);
+    child(L"STATIC",L"Sound Library",SS_LEFT,825,94,290,22,0);
+    child(L"STATIC",L"Drop audio files here",SS_LEFT,825,116,290,24,0);
     list_=child(L"LISTBOX",L"",WS_BORDER|WS_VSCROLL|LBS_NOTIFY|LBS_NOINTEGRALHEIGHT,825,142,295,320,list_id);
     SetWindowSubclass(list_,library_proc,1,reinterpret_cast<DWORD_PTR>(this));
     DragAcceptFiles(list_,TRUE);
-    preview_button_=button(tr(L"Preview"),825,472,122,preview_sound);
-    const auto mute=child(L"BUTTON",tr(L"Mute Preview"),BS_AUTOCHECKBOX|WS_TABSTOP,954,472,166,27,preview_mute);
+    preview_button_=button(L"Preview",825,472,122,preview_sound);
+    const auto mute=child(L"BUTTON",L"Mute Preview",BS_AUTOCHECKBOX|WS_TABSTOP,954,472,166,27,preview_mute);
     SendMessageW(mute,BM_SETCHECK,preview_muted_?BST_CHECKED:BST_UNCHECKED,0);
     preview_slider_=child(TRACKBAR_CLASSW,L"",TBS_NOTICKS|WS_TABSTOP,825,503,235,29,preview_volume);
     SendMessageW(preview_slider_,TBM_SETRANGE,FALSE,MAKELPARAM(0,100));
     SendMessageW(preview_slider_,TBM_SETPOS,TRUE,preview_volume_);
     preview_value_=child(L"STATIC",L"",SS_LEFT,1064,504,56,25,0);
-    button(tr(L"Keyboard Default"),324,489,230,keyboard_default);
-    button(tr(L"Mouse Default"),560,489,225,mouse_default);
-    child(L"STATIC",tr(L"Drag to paint. Right-drag to erase. Shift fills a box. Ctrl selects."),SS_LEFT,12,522,805,22,0);
-    child(L"STATIC",tr(L"Preview Volume"),SS_LEFT,825,534,295,24,0);
+    button(L"Keyboard Default",324,489,230,keyboard_default);
+    button(L"Mouse Default",560,489,225,mouse_default);
+    child(L"STATIC",L"Drag to paint. Right-drag to erase. Shift fills a box. Ctrl selects.",SS_LEFT,12,522,805,22,0);
+    child(L"STATIC",L"Preview Volume",SS_LEFT,825,534,295,24,0);
     status_=child(L"STATIC",L"",SS_LEFT|SS_ENDELLIPSIS,12,544,805,21,0);
-    child(L"BUTTON",tr(L"Input Sound Test"),BS_GROUPBOX,12,569,1108,67,0);
+    child(L"BUTTON",L"Input Sound Test",BS_GROUPBOX,12,569,1108,67,0);
     test_text_=child(L"EDIT",L"",WS_BORDER|WS_TABSTOP|ES_AUTOHSCROLL,26,596,550,25,test_text);
     SendMessageW(test_text_,EM_SETCUEBANNER,FALSE,reinterpret_cast<LPARAM>(tr(L"Type here to test keyboard sounds")));
-    test_click_=child(L"BUTTON",tr(L"Test Click"),BS_PUSHBUTTON|WS_TABSTOP,592,593,180,30,test_click);
-    child(L"STATIC",tr(L"Test Scroll"),SS_LEFT,790,597,120,24,0);
+    test_click_=child(L"BUTTON",L"Test Click",BS_PUSHBUTTON|WS_TABSTOP,592,593,180,30,test_click);
+    child(L"STATIC",L"Test Scroll",SS_LEFT,790,597,120,24,0);
     test_scroll_=child(TRACKBAR_CLASSW,L"",WS_TABSTOP|TBS_NOTICKS,915,592,187,31,test_scroll);
     SendMessageW(test_scroll_,TBM_SETRANGE,FALSE,MAKELPARAM(0,100));
     SendMessageW(test_scroll_,TBM_SETPOS,TRUE,50);
@@ -315,6 +315,15 @@ void MappingEditor::controls() {
     tooltip_=CreateWindowExW(WS_EX_TOPMOST,TOOLTIPS_CLASSW,nullptr,WS_POPUP|TTS_ALWAYSTIP,
         CW_USEDEFAULT,CW_USEDEFAULT,CW_USEDEFAULT,CW_USEDEFAULT,hwnd_,nullptr,GetModuleHandleW(nullptr),nullptr);
     DragAcceptFiles(hwnd_,TRUE); update_preview_settings(); resize(); refresh();
+}
+void MappingEditor::refresh_language() {
+    if(!hwnd_)return;
+    SetWindowTextW(hwnd_,tr(L"Keythock — Skin Editor"));
+    for(const auto& control:controls_)
+        if(*control.caption)SetWindowTextW(control.h,tr(control.caption));
+    SendMessageW(test_text_,EM_SETCUEBANNER,FALSE,reinterpret_cast<LPARAM>(tr(L"Type here to test keyboard sounds")));
+    rebuild_layout();
+    refresh_status();
 }
 void MappingEditor::resize(){
     if(controls_.empty())return;RECT r{};GetClientRect(hwnd_,&r);sx_=r.right/1130.0;sy_=r.bottom/645.0;

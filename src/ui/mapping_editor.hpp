@@ -18,6 +18,7 @@ public:
           preview_settings_(std::move(preview_settings)), preview_volume_(volume), preview_muted_(muted), on_close_(std::move(on_close)) {}
     ~MappingEditor(){if(hwnd_)DestroyWindow(hwnd_);}
     void show(const std::filesystem::path& active_manifest);
+    void refresh_language();
     bool close();
     bool translate(MSG& message) const;
     InputSoundScope input_scope() const;
@@ -35,7 +36,7 @@ private:
     HWND random_button_ = nullptr;
     HWND test_text_ = nullptr, test_click_ = nullptr, test_scroll_ = nullptr;
     HACCEL shortcuts_ = nullptr;
-    struct Control { HWND h; RECT rect; };
+    struct Control { HWND h; RECT rect; const wchar_t* caption; };
     std::vector<Control> controls_;
     HFONT font_=nullptr;
     std::map<int, HFONT> key_fonts_;

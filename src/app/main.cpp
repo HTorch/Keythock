@@ -77,6 +77,11 @@ struct App {
         const bool language_changed=settings.language!=next.language;
         const bool startup_changed=settings.silent_startup!=next.silent_startup;
         settings=next; settings.clamp_volumes();
+        if(language_changed){
+            load_ui_language(settings.language);
+            if(panel)panel->refresh_language();
+            if(editor)editor->refresh_language();
+        }
         if(language_changed||startup_changed)persist();
         core.randomize_volume(settings.random_volume);
         core.enable_repeat(settings.repeat_enabled);
@@ -173,6 +178,10 @@ LRESULT CALLBACK proc(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
     if (!app) return DefWindowProcW(hwnd, message, w, l);
     if (message == app->taskbar_created && message) { app->tray(); return 0; }
     switch (message) {
+        case tab_input_message:
+            if (!app->suspended) app->input.dispatch_tab(static_cast<DWORD>(w), now(),
+                app->editor ? app->editor->input_scope() : InputSoundScope{});
+            return 0;
         case WM_INPUT:
             if (!app->suspended) app->input.dispatch(reinterpret_cast<HRAWINPUT>(l), now(),
                 app->editor ? app->editor->input_scope() : InputSoundScope{});

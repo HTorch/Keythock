@@ -19,7 +19,7 @@
   "Built-in Default Sound Pack": "内置默认音效包",
   "Could not apply the setting.": "无法应用该设置。",
   "Could not change the startup setting.": "无法更改开机自启设置。",
-  "Language (applies on restart)": "语言（重启后生效）",
+  "Language": "语言",
   "Follow Windows": "跟随 Windows",
   "Settings...": "设置…",
   "Keyboard Volume": "键盘音量",
@@ -83,5 +83,6 @@
   "Test Click": "点击测试",
   "Test Scroll": "滚轮测试",
   "Random Volume (50–100% of set volume)": "随机音量（设定音量的 50%–100%）",
-  "Repeat sounds while holding keys": "长按时重复播放音效"
+  "Repeat sounds while holding keys": "长按时重复播放音效",
+  "Keythock by HTorch · Always free · If you paid, ask for a refund": "Keythock · 作者 HTorch · 永久免费，付费请向商家申请退款"
 }

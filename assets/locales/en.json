@@ -19,7 +19,7 @@
   "Built-in Default Sound Pack": "Built-in Default Sound Pack",
   "Could not apply the setting.": "Could not apply the setting.",
   "Could not change the startup setting.": "Could not change the startup setting.",
-  "Language (applies on restart)": "Language (applies on restart)",
+  "Language": "Language",
   "Follow Windows": "Follow Windows",
   "Settings...": "Settings...",
   "Keyboard Volume": "Keyboard Volume",
@@ -83,5 +83,6 @@
   "Test Click": "Test Click",
   "Test Scroll": "Test Scroll",
   "Random Volume (50–100% of set volume)": "Random Volume (50–100% of set volume)",
-  "Repeat sounds while holding keys": "Repeat sounds while holding keys"
+  "Repeat sounds while holding keys": "Repeat sounds while holding keys",
+  "Keythock by HTorch · Always free · If you paid, ask for a refund": "Keythock by HTorch · Always free · If you paid, ask for a refund"
 }

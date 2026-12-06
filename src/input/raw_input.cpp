@@ -5,6 +5,14 @@
 
 namespace keythock {
 namespace {
+HWND tab_receiver = nullptr;
+LRESULT CALLBACK tab_hook(int code, WPARAM message, LPARAM data) {
+    if (code == HC_ACTION) {
+        const auto& key = *reinterpret_cast<const KBDLLHOOKSTRUCT*>(data);
+        if (key.vkCode == VK_TAB) PostMessageW(tab_receiver, tab_input_message, key.flags, 0);
+    }
+    return CallNextHookEx(nullptr, code, message, data);
+}
 bool belongs_to(HWND window, HWND root) {
     return window && root && GetAncestor(window, GA_ROOTOWNER) == root;
 }
@@ -15,14 +23,39 @@ bool RawInputSource::start(HWND window) {
         {0x01, 0x02, RIDEV_INPUTSINK | RIDEV_DEVNOTIFY, window}
     };
     registered_ = RegisterRawInputDevices(devices, 2, sizeof(RAWINPUTDEVICE)) != FALSE;
+    if (registered_) {
+        tab_receiver = window;
+        tab_hook_ = SetWindowsHookExW(WH_KEYBOARD_LL, tab_hook, GetModuleHandleW(nullptr), 0);
+    }
     return registered_;
 }
 void RawInputSource::stop() {
     if (!registered_) return;
+    if (tab_hook_) UnhookWindowsHookEx(tab_hook_);
+    tab_hook_ = nullptr;
+    tab_receiver = nullptr;
     RAWINPUTDEVICE devices[] = {{1, 6, RIDEV_REMOVE, nullptr}, {1, 2, RIDEV_REMOVE, nullptr}};
     RegisterRawInputDevices(devices, 2, sizeof(RAWINPUTDEVICE));
     registered_ = false;
     reset();
+}
+void RawInputSource::dispatch_tab(DWORD flags, Time now, const InputSoundScope& scope) {
+    if (!keyboard_) return;
+    constexpr Key tab{0, 0x0f};
+    if (flags & LLKHF_UP) {
+        core_.up(Group::keyboard, tab, now);
+        return;
+    }
+    const bool alt = (flags & LLKHF_ALTDOWN) != 0;
+    const bool editor_active = scope.window && belongs_to(GetForegroundWindow(), scope.window);
+    const bool testing = editor_active && scope.typing && GetFocus() == scope.typing;
+    if (editor_active && !testing && !alt) return;
+    if (testing && before_test_) before_test_();
+    auto binding = bank_ ? bank_->binding(Group::keyboard, "Tab") : Binding{"keyboard", "", "", true};
+    const bool explicit_repeat = bank_ && bank_->explicit_repeat(Group::keyboard, "Tab").value_or(false);
+    if ((!repeat_functions_ && !explicit_repeat) ||
+        (!repeat_shortcuts_ && (alt || !shortcut_modifiers_.empty()))) binding.repeat = false;
+    core_.down(Group::keyboard, tab, std::move(binding), now);
 }
 void RawInputSource::reset(){shortcut_modifiers_.clear();quiet_keys_.clear();keyboard_quiet_=false;core_.reset();}
 void RawInputSource::repeat_policy(bool functions,bool shortcuts){if(repeat_functions_!=functions||repeat_shortcuts_!=shortcuts){repeat_functions_=functions;repeat_shortcuts_=shortcuts;reset();}}
@@ -60,6 +93,7 @@ void RawInputSource::dispatch(HRAWINPUT input, Time now, const InputSoundScope& 
     const auto device = reinterpret_cast<std::uintptr_t>(raw.header.hDevice);
     if (raw.header.dwType == RIM_TYPEKEYBOARD && keyboard_) {
         const auto& k = raw.data.keyboard;
+        if (tab_hook_ && k.VKey == VK_TAB) return;
         if (k.VKey == 0xff || k.MakeCode == KEYBOARD_OVERRUN_MAKE_CODE) return;
         if (!k.MakeCode && k.VKey != VK_TAB) return;
         unsigned code = k.MakeCode ? k.MakeCode : 0x0f;

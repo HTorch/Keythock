@@ -9,7 +9,7 @@
 6. The skin editor opens the active skin and shows its audio in the Sound Library. The included Hayyoth preset at `assets/skins/default/skin.json` plays by default. Use **Open Skin** to edit a different skin or **Use Default Sounds** in Settings to switch playback back to the saved default skin.
 7. WAV, MP3, FLAC, and Ogg Vorbis use bundled decoders. AAC, M4A, MP4 audio, WMA, Opus, and WebM audio depend on Windows Media Foundation and installed codecs. Skin clips can be up to 10 seconds long.
 8. Mouse buttons 4 and 5 are shown as **4 / X1** and **5 / X2**. For more side buttons, assign them to F13–F24 in the mouse driver and use the corresponding **Extra Keys** tiles.
-9. Keythock follows the Windows display language by default. To change it, choose **Language** in Settings, then use **Exit Keythock** in the tray menu and reopen the application.
+9. Keythock follows the Windows display language by default. Choose **Language** in Settings to switch languages immediately.
 10. Drop a Mechvibes ZIP into the Sound Library. Keythock reads `config.json` and creates WAV files named by key and event, such as `KeyA - Press.wav` and `KeyA - Release.wav`. You can preview and map them like any other file. If no skin is open, the editor starts a new draft named after the pack. **Save and Apply** saves the draft and activates your mappings.
 11. The sound library has an independent **Preview Volume** slider and **Mute Preview** checkbox. Double-click a sound or click **Preview** to hear it.
     The **Input Sound Test** area plays the active skin as you type, click, or scroll. Use **Save and Apply** to test newly edited mappings. Wheel sounds require a wheel mapping in that skin.

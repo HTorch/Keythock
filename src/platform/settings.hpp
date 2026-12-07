@@ -9,6 +9,7 @@ struct Settings {
     bool repeat_functions=false, repeat_shortcuts=false, repeat_enabled=true;
     bool sound_boost=false, mute_all=false, random_volume=false;
     bool preview_muted=false;
+    bool exit_on_close=false;
     bool silent_startup=false;
     int preview_volume=65;
     int keyboard_volume=100, mouse_volume=100, repeat_delay_ms=500, repeat_hz=30;

@@ -288,7 +288,7 @@ void MappingEditor::controls() {
     button(L"Repeat On",12,489,150,repeat_on); button(L"Repeat Off",168,489,150,repeat_off);
     child(L"STATIC",L"Sound Library",SS_LEFT,825,94,290,22,0);
     child(L"STATIC",L"Drop audio files here",SS_LEFT,825,116,290,24,0);
-    list_=child(L"LISTBOX",L"",WS_BORDER|WS_VSCROLL|LBS_NOTIFY|LBS_NOINTEGRALHEIGHT,825,142,295,320,list_id);
+    list_=child(WC_TREEVIEWW,L"",WS_BORDER|WS_TABSTOP|TVS_HASBUTTONS|TVS_HASLINES|TVS_LINESATROOT|TVS_SHOWSELALWAYS,825,142,295,320,list_id);
     SetWindowSubclass(list_,library_proc,1,reinterpret_cast<DWORD_PTR>(this));
     DragAcceptFiles(list_,TRUE);
     preview_button_=button(L"Preview",825,472,122,preview_sound);
@@ -407,19 +407,44 @@ void MappingEditor::fit_key_labels() {
     ReleaseDC(hwnd_,dc);
 }
 void MappingEditor::refresh() {
-    std::string previous;
-    auto old=SendMessageW(list_,LB_GETCURSEL,0,0);
-    if(old>=0&&static_cast<std::size_t>(old)<assets_.size()) previous=assets_[static_cast<std::size_t>(old)];
-    assets_=model_.files(); SendMessageW(list_,LB_RESETCONTENT,0,0);
-    for(const auto& asset:assets_) {
-        const auto path=std::filesystem::u8path(asset);
-        const auto parent=path.parent_path();
-        auto name=parent.parent_path()==L"audio"
-            ? path.filename().wstring()+L" ["+parent.filename().wstring()+L"]"
-            : wide(asset);
-        SendMessageW(list_,LB_ADDSTRING,0,reinterpret_cast<LPARAM>(name.c_str()));
+    const auto previous=brush_sound();
+    assets_=model_.files();
+    library_items_.clear();
+    SendMessageW(list_,WM_SETREDRAW,FALSE,0);
+    TreeView_DeleteAllItems(list_);
+    if(model_.ready()) {
+        auto insert=[&](HTREEITEM parent, std::wstring label, LPARAM data) {
+            TVINSERTSTRUCTW entry{};
+            entry.hParent=parent;
+            entry.hInsertAfter=TVI_LAST;
+            entry.item.mask=TVIF_TEXT|TVIF_PARAM;
+            entry.item.pszText=label.data();
+            entry.item.lParam=data;
+            return reinterpret_cast<HTREEITEM>(SendMessageW(list_,TVM_INSERTITEMW,0,reinterpret_cast<LPARAM>(&entry)));
+        };
+        const auto manifest=model_.manifest();
+        auto root=insert(TVI_ROOT,manifest==default_skin_config()?L"Default":manifest.parent_path().filename().wstring(),0);
+        std::map<std::string,HTREEITEM> folders;
+        folders.emplace("keyboard",insert(root,L"Keyboard",-1));
+        folders.emplace("mouse",insert(root,L"Mouse",-2));
+        for(std::size_t i=0;i<assets_.size();++i) {
+            const auto path=std::filesystem::u8path(assets_[i]);
+            auto parent=root;
+            std::filesystem::path relative;
+            for(const auto& component:path.parent_path()) {
+                relative/=component;
+                auto [it,created]=folders.try_emplace(relative.generic_u8string(),nullptr);
+                if(created) it->second=insert(parent,component.wstring(),0);
+                parent=it->second;
+            }
+            library_items_.push_back(insert(parent,path.filename().wstring(),static_cast<LPARAM>(i+1)));
+        }
+        TreeView_Expand(list_,root,TVE_EXPAND);
+        const auto selected=std::find(assets_.begin(),assets_.end(),previous);
+        TreeView_SelectItem(list_,selected==assets_.end()?root:library_items_[selected-assets_.begin()]);
     }
-    if(!assets_.empty()) { auto found=std::find(assets_.begin(),assets_.end(),previous); SendMessageW(list_,LB_SETCURSEL,found==assets_.end()?0:static_cast<WPARAM>(found-assets_.begin()),0); }
+    SendMessageW(list_,WM_SETREDRAW,TRUE,0);
+    InvalidateRect(list_,nullptr,TRUE);
     refresh_status();
 }
 void MappingEditor::refresh_status() {
@@ -493,8 +518,22 @@ void MappingEditor::select_region() {
     }
 }
 std::string MappingEditor::brush_sound() const {
-    const auto index=SendMessageW(list_,LB_GETCURSEL,0,0);
-    return index>=0&&static_cast<std::size_t>(index)<assets_.size()?assets_[static_cast<std::size_t>(index)]:std::string{};
+    TVITEMW item{};
+    item.mask=TVIF_PARAM;
+    item.hItem=TreeView_GetSelection(list_);
+    if(!item.hItem||!SendMessageW(list_,TVM_GETITEMW,0,reinterpret_cast<LPARAM>(&item))||
+        item.lParam<=0||static_cast<std::size_t>(item.lParam)>assets_.size()) return {};
+    return assets_[static_cast<std::size_t>(item.lParam-1)];
+}
+Group MappingEditor::library_group() const {
+    for(auto node=TreeView_GetSelection(list_);node;node=TreeView_GetParent(list_,node)) {
+        TVITEMW item{};
+        item.mask=TVIF_PARAM;
+        item.hItem=node;
+        if(SendMessageW(list_,TVM_GETITEMW,0,reinterpret_cast<LPARAM>(&item))&&item.lParam==-2)
+            return Group::mouse;
+    }
+    return Group::keyboard;
 }
 bool MappingEditor::translate(MSG& message) const {
     if (test_text_&&message.hwnd==test_text_) return false;
@@ -557,7 +596,11 @@ void MappingEditor::finish_gesture() {
     }
     refresh_status();
 }
-std::string MappingEditor::selected_file() const { auto i=SendMessageW(list_,LB_GETCURSEL,0,0); if(i<0||static_cast<std::size_t>(i)>=assets_.size()) throw std::runtime_error("Select an audio file first"); return assets_[static_cast<std::size_t>(i)]; }
+std::string MappingEditor::selected_file() const {
+    auto sound=brush_sound();
+    if(sound.empty()) throw std::runtime_error("Select an audio file first");
+    return sound;
+}
 std::string MappingEditor::field() const { return field_index_==1?"release":field_index_==2?"repeat_sound":"press"; }
 void MappingEditor::save(){ if(!model_.ready()) return; auto bank=model_.save(); activate_(std::move(bank),model_.manifest()); refresh(); }
 bool MappingEditor::can_discard(){ if(!model_.dirty()) return true; auto answer=MessageBoxW(hwnd_,tr(L"Save changes to the current skin?"),L"Keythock",MB_YESNOCANCEL|MB_ICONQUESTION); if(answer==IDCANCEL) return false; if(answer==IDYES) save(); return true; }
@@ -576,14 +619,15 @@ void MappingEditor::import(const std::vector<std::filesystem::path>& paths, std:
 
     std::string relative;
     std::string direct_sound;
+    const auto group=dropped_key?dropped_key->group:library_group();
     std::exception_ptr first_error;
     for(const auto& path:paths){
         try {
             if(!is_mechvibes_zip(path)){
-                relative=model_.import_file(path);
+                relative=model_.import_file(path,group);
                 direct_sound=relative;
             }else if(model_.ready()){
-                relative=model_.import_pack(path);
+                relative=model_.import_pack(path,group);
             }else{
                 const auto root=skins_path();
                 std::filesystem::create_directories(root);
@@ -595,7 +639,8 @@ void MappingEditor::import(const std::vector<std::filesystem::path>& paths, std:
                     model_=std::move(draft);
                 } catch (...) {
                     std::error_code ec;
-                    std::filesystem::remove(directory/L"audio",ec);
+                    std::filesystem::remove(directory/L"keyboard",ec);
+                    std::filesystem::remove(directory/L"mouse",ec);
                     std::filesystem::remove(directory,ec);
                     throw;
                 }
@@ -610,7 +655,11 @@ void MappingEditor::import(const std::vector<std::filesystem::path>& paths, std:
     }
     refresh();
     const auto found=std::find(assets_.begin(),assets_.end(),relative);
-    if(found!=assets_.end()) SendMessageW(list_,LB_SETCURSEL,static_cast<WPARAM>(found-assets_.begin()),0);
+    if(found!=assets_.end()) {
+        const auto item=library_items_[found-assets_.begin()];
+        TreeView_SelectItem(list_,item);
+        TreeView_EnsureVisible(list_,item);
+    }
     refresh_status();
     if(first_error) std::rethrow_exception(first_error);
 }
@@ -678,7 +727,12 @@ LRESULT CALLBACK MappingEditor::library_proc(HWND window, UINT msg, WPARAM w, LP
 }
 void MappingEditor::drop_files(HDROP drop, bool library) {
     POINT point{};
-    DragQueryPoint(drop,&point);
+    const bool in_client=DragQueryPoint(drop,&point)!=FALSE;
+    if(library&&in_client) {
+        TVHITTESTINFO hit{};
+        hit.pt=point;
+        if(auto node=TreeView_HitTest(list_,&hit)) TreeView_SelectItem(list_,node);
+    }
     std::vector<std::filesystem::path> paths;
     const auto count=DragQueryFileW(drop,0xffffffff, nullptr,0);
     struct DropHandle { HDROP handle; ~DropHandle(){DragFinish(handle);} } guard{drop};
@@ -720,14 +774,18 @@ LRESULT MappingEditor::handle(UINT msg,WPARAM w,LPARAM l){
             update_preview_settings();
         }
         return 0;
+    case WM_NOTIFY:{
+        const auto& notice=*reinterpret_cast<const NMHDR*>(l);
+        if(notice.hwndFrom==list_) {
+            if(notice.code==TVN_SELCHANGEDW) refresh_status();
+            if(notice.code==NM_DBLCLK&&!brush_sound().empty()) preview();
+            return 0;
+        }
+        break;
+    }
     case WM_COMMAND:{
         const auto id=LOWORD(w), notice=HIWORD(w);
         if(id==test_text||id==test_click) return 0;
-        if(id==list_id){
-            if(notice==LBN_SELCHANGE)refresh_status();
-            if(notice==LBN_DBLCLK)preview();
-            return 0;
-        }
         if(id==layout_id){if(notice==CBN_SELCHANGE)command(id);return 0;}
         if(notice==1&&!l){command(id);return 0;}
         if(notice==BN_CLICKED){

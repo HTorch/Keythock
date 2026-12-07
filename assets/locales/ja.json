@@ -19,6 +19,7 @@
   "Built-in Default Sound Pack": "内蔵の既定サウンドパック",
   "Could not apply the setting.": "設定を適用できませんでした。",
   "Could not change the startup setting.": "自動起動の設定を変更できませんでした。",
+  "Exit Keythock when closing this window": "このウィンドウを閉じると Keythock を終了",
   "Language": "言語",
   "Follow Windows": "Windows に合わせる",
   "Settings...": "設定…",

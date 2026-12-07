@@ -42,6 +42,11 @@ void MappingModel::open(const fs::path& p) {
 void MappingModel::create(const fs::path& p) {
     valid_root(p.parent_path());
     if (p.filename() != "skin.json" || fs::exists(p)) throw std::runtime_error("Select a new skin.json that does not exist");
+    for(const auto* category : {"keyboard", "mouse"}) {
+        const auto directory = p.parent_path() / category;
+        fs::create_directory(directory);
+        valid_root(directory);
+    }
     auto name = p.parent_path().filename().u8string();
     Json doc = {{"schema_version",1},{"id",name},{"name",name},
         {"keyboard",{{"default",group_defaults(Group::keyboard)},{"keys",Json::object()}}},
@@ -61,13 +66,13 @@ std::vector<std::string> MappingModel::files() const {
     }
     std::sort(result.begin(), result.end()); return result;
 }
-std::string MappingModel::import_file(const fs::path& source) {
+std::string MappingModel::import_file(const fs::path& source, Group group) {
     if (!ready() || !is_audio_file(source) || !fs::is_regular_file(source) || link(source)) throw std::runtime_error("Select an ordinary supported audio file");
     auto root = manifest_.parent_path(); valid_root(root);
     // Validate before copying; never modify the source or overwrite an existing asset.
     auto pcm = decode_audio(source, pcm_budget);
     if (pcm->size() / 2 > 10u * sample_rate) throw std::runtime_error("A native clip may be at most ten seconds");
-    auto dest_dir = root / "audio";
+    auto dest_dir = root / group_name(group);
     if (!fs::exists(dest_dir)) fs::create_directory(dest_dir);
     valid_root(dest_dir);
     auto dest = dest_dir / source.filename();
@@ -77,13 +82,13 @@ std::string MappingModel::import_file(const fs::path& source) {
     fs::copy_file(source, dest, fs::copy_options::none);
     return dest.lexically_relative(root).generic_u8string();
 }
-std::string MappingModel::import_pack(const fs::path& source) {
+std::string MappingModel::import_pack(const fs::path& source, Group group) {
     if (!ready() || !is_mechvibes_zip(source) || !fs::is_regular_file(source) || link(source))
         throw std::runtime_error("Select an ordinary Mechvibes ZIP");
     const auto root = manifest_.parent_path();
     valid_root(root);
     const auto available = 1024 - files().size();
-    const auto audio = root / "audio";
+    const auto audio = root / group_name(group);
     fs::create_directories(audio);
     valid_root(audio);
     return unpack_mechvibes_clips(source, audio, available).lexically_relative(root).generic_u8string();

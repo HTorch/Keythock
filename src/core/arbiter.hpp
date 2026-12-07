@@ -9,7 +9,7 @@
 namespace keythock {
 using Time = std::int64_t; // monotonic microseconds
 enum class Group { keyboard, mouse };
-enum class Kind { press, release, repeat };
+enum class Kind { press, release, repeat, wheel };
 struct Key {
     std::uintptr_t device;
     unsigned code;
@@ -35,6 +35,7 @@ public:
     void configure(Time delay, Time period, bool oldest_held);
     void down(Group, Key, Binding, Time);
     void up(Group, Key, Time);
+    void wheel(Key, const Binding&);
     void tick(Time);
     void completed(Group, std::uint64_t generation);
     void remove_device(std::uintptr_t, Time);

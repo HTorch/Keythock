@@ -30,6 +30,11 @@ void Arbiter::down(Group g, Key key, Binding binding, Time now) {
     play(g, key, Kind::press, b.press, gain);
     if (!s.owner && b.repeat && repeat_enabled_) { s.owner = key; s.next = now + delay_; }
 }
+void Arbiter::wheel(Key key, const Binding& binding) {
+    const float gain = random_volume_ ? std::uniform_real_distribution<float>(0.5f, 1.f)(random_) : 1.f;
+    play(Group::mouse, key, Kind::wheel, binding.press, gain);
+    play(Group::mouse, key, Kind::wheel, binding.release, gain);
+}
 void Arbiter::handoff(State& s, Time now) {
     s.owner.reset();
     if (!oldest_held_) return;

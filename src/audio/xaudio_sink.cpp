@@ -1,8 +1,11 @@
 #include "audio/xaudio_sink.hpp"
 #include <algorithm>
+#include <utility>
 
 namespace keythock {
 namespace {
+constexpr auto wheel_onset_frames = sample_rate / 200; // 5 ms of source audio
+constexpr std::size_t max_pending_wheel_sounds = 4;
 constexpr WAVEFORMATEX pcm_format{WAVE_FORMAT_IEEE_FLOAT, 2, sample_rate,
     sample_rate * 2 * sizeof(float), 2 * sizeof(float), 32, 0};
 }
@@ -53,6 +56,9 @@ bool XAudioSink::replace_group_voices() {
         if (channel.voice) channel.voice->DestroyVoice();
         channel.voice=voices[i];
         channel.generation=0;
+        channel.onset=0;
+
+        channel.wheel_pending.clear();
         channel.gain=1.f;
     }
     return true;
@@ -64,6 +70,9 @@ void XAudioSink::shutdown() {
         if (c.voice) c.voice->DestroyVoice();
         c.voice = nullptr;
         c.generation = 0;
+        c.onset = 0;
+
+        c.wheel_pending.clear();
     }
     if (master_) master_->DestroyVoice();
     master_ = nullptr;
@@ -108,6 +117,9 @@ void XAudioSink::stop(Group g) {
     auto& c = channel(g);
     if (c.voice) { c.voice->Stop(); c.voice->FlushSourceBuffers(); }
     c.generation = 0;
+    c.onset = 0;
+
+    c.wheel_pending.clear();
     c.gain = 1.f;
 }
 void XAudioSink::play(const Command& command) {
@@ -116,19 +128,54 @@ void XAudioSink::play(const Command& command) {
         play_keyboard(c, command);
         return;
     }
-    stop(command.group);
-    c.generation = command.generation;
-    c.gain = command.gain;
-    const auto* clip = bank_ ? bank_->clip(command.clip) : nullptr;
-    if (c.voice && clip) {
-        XAUDIO2_BUFFER buffer{};
-        buffer.Flags = XAUDIO2_END_OF_STREAM;
-        buffer.AudioBytes = static_cast<UINT32>(clip->frames * 2 * sizeof(float));
-        buffer.pAudioData = reinterpret_cast<const BYTE*>(clip->data());
-        if (SUCCEEDED(c.voice->SetVolume(c.volume * c.gain * 0.5f)) &&
-            SUCCEEDED(c.voice->SubmitSourceBuffer(&buffer)) && SUCCEEDED(c.voice->Start())) return;
-        c.voice->Stop(); c.voice->FlushSourceBuffers();
+    const auto* clip = bank_->clip(command.clip);
+    if (c.onset && command.kind == Kind::wheel) {
+        if (clip) {
+            // Keep a short burst in order without building a long playback backlog.
+            if (c.wheel_pending.size() == max_pending_wheel_sounds) c.wheel_pending.pop_front();
+            c.wheel_pending.push_back(command);
+        }
+        c.generation = command.generation;
+        return;
     }
+    if (command.group == Group::mouse) {
+        c.onset = 0;
+        c.wheel_pending.clear();
+    }
+    c.generation = command.generation;
+    if (c.voice && clip) start_clip(c, command, *clip);
+    else c.callback.notify();
+}
+void XAudioSink::start_clip(Channel& c, const Command& command, const Clip& clip) {
+    c.voice->Stop();
+    c.voice->FlushSourceBuffers();
+    c.gain = command.gain;
+    const auto* pcm = reinterpret_cast<const BYTE*>(clip.data());
+    constexpr auto frame_bytes = 2 * sizeof(float);
+    const auto prefix = command.kind == Kind::wheel
+        ? std::min<std::size_t>(clip.frames, wheel_onset_frames) : 0;
+    if (prefix) {
+        if (++c.next_onset == 0) ++c.next_onset;
+        c.onset = static_cast<LPARAM>(c.next_onset);
+    }
+    XAUDIO2_BUFFER first{};
+    first.Flags = prefix && prefix < clip.frames ? 0 : XAUDIO2_END_OF_STREAM;
+    first.AudioBytes = static_cast<UINT32>((prefix ? prefix : clip.frames) * frame_bytes);
+    first.pAudioData = pcm;
+    first.pContext = reinterpret_cast<void*>(c.onset);
+    XAUDIO2_BUFFER tail{};
+    tail.Flags = XAUDIO2_END_OF_STREAM;
+    tail.AudioBytes = static_cast<UINT32>((clip.frames - prefix) * frame_bytes);
+    tail.pAudioData = pcm + prefix * frame_bytes;
+    if (SUCCEEDED(c.voice->SetVolume(c.volume * c.gain * 0.5f)) &&
+        SUCCEEDED(c.voice->SubmitSourceBuffer(&first)) &&
+        (first.Flags || SUCCEEDED(c.voice->SubmitSourceBuffer(&tail))) &&
+        SUCCEEDED(c.voice->Start())) return;
+
+    c.onset = 0;
+    c.wheel_pending.clear();
+    c.voice->Stop();
+    c.voice->FlushSourceBuffers();
     c.callback.notify();
 }
 void XAudioSink::destroy_keyboard_voices() {
@@ -204,7 +251,7 @@ void XAudioSink::play_keyboard(Channel& channel, const Command& command) {
     slot->voice->FlushSourceBuffers();
     channel.callback.notify();
 }
-void XAudioSink::update(Group g, Arbiter& core) {
+void XAudioSink::update(Group g, LPARAM buffer_context, Arbiter& core) {
     auto& c = channel(g);
     if (!c.generation) return;
     if (g == Group::keyboard) {
@@ -216,6 +263,17 @@ void XAudioSink::update(Group g, Arbiter& core) {
     }
     XAUDIO2_VOICE_STATE state{};
     if (c.voice) c.voice->GetState(&state, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+    if (c.onset && (c.onset == buffer_context || !state.BuffersQueued)) {
+        c.onset = 0;
+        if (!c.wheel_pending.empty()) {
+            auto pending = std::move(c.wheel_pending.front());
+            c.wheel_pending.pop_front();
+            if (const auto* clip = bank_->clip(pending.clip)) {
+                start_clip(c, pending, *clip);
+                return;
+            }
+        }
+    }
     if (!state.BuffersQueued) {
         core.completed(g, c.generation);
         c.generation = 0;

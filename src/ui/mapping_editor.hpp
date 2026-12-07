@@ -1,5 +1,6 @@
 #pragma once
 #include <windows.h>
+#include <commctrl.h>
 #include <shellapi.h>
 #include <functional>
 #include <map>
@@ -51,6 +52,7 @@ private:
     std::vector<Tile> tiles_;
     std::vector<Target> selected_;
     std::vector<std::string> assets_;
+    std::vector<HTREEITEM> library_items_;
     POINT begin_{}, end_{};
     int field_index_ = 0;
     bool append_ = false;
@@ -78,6 +80,7 @@ private:
     void update_preview_settings();
     void randomize_selected();
     std::string brush_sound() const;
+    Group library_group() const;
     void import(const std::vector<std::filesystem::path>&, std::optional<Target> dropped_key = std::nullopt);
     bool can_discard();
     void save();

@@ -2,6 +2,8 @@
 #include "input/key_id.hpp"
 #include "input/repeat_policy.hpp"
 #include <windowsx.h>
+#include <algorithm>
+#include <cstdlib>
 
 namespace keythock {
 namespace {
@@ -163,15 +165,20 @@ void RawInputSource::dispatch(HRAWINPUT input, Time now, const InputSoundScope& 
             if (flags & b.up) core_.up(Group::mouse, key, now);
         }
         if(mouse_quiet) return;
-        auto wheel = [&](unsigned code) {
-            auto id = physical_id(Group::mouse, code);
-            if (!bank_ || !bank_->has_override(Group::mouse, id)) return;
-            auto binding = bank_->binding(Group::mouse, id); binding.repeat = false;
-            Key key{device, code};
-            core_.down(Group::mouse, key, std::move(binding), now); core_.up(Group::mouse, key, now);
+        const int delta = static_cast<SHORT>(raw.data.mouse.usButtonData);
+        auto wheel = [&](unsigned positive, unsigned negative) {
+            if (!delta || !bank_) return;
+            const auto code = delta > 0 ? positive : negative;
+            const auto id = physical_id(Group::mouse, code);
+            if (!bank_->has_override(Group::mouse, id)) return;
+            const auto binding = bank_->binding(Group::mouse, id);
+            if (binding.press.empty() && binding.release.empty()) return;
+            // A single Raw Input packet can represent several complete wheel detents.
+            const int pulses = (std::max)(1, std::abs(delta) / WHEEL_DELTA);
+            for (int i = 0; i < pulses; ++i) core_.wheel({device, code}, binding);
         };
-        if (flags & RI_MOUSE_WHEEL) wheel(static_cast<SHORT>(raw.data.mouse.usButtonData) > 0 ? 6 : 7);
-        if (flags & RI_MOUSE_HWHEEL) wheel(static_cast<SHORT>(raw.data.mouse.usButtonData) > 0 ? 9 : 8);
+        if (flags & RI_MOUSE_WHEEL) wheel(6, 7);
+        if (flags & RI_MOUSE_HWHEEL) wheel(9, 8);
     }
 }
 }

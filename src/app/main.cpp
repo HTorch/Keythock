@@ -129,9 +129,10 @@ struct App {
     void open_settings(){
         if(!panel)panel=std::make_unique<SettingsPanel>(settings,[this](const Settings& s){apply(s);},
             [this]{open_editor();},[this]{activate_skin(initial_skin(Settings{}));settings.skin.clear();schedule_save();},
-            [this]{return active_skin_name();});
+            [this]{return active_skin_name();},[this]{request_exit();});
         panel->show();
     }
+    void request_exit(){if(!editor||editor->close())DestroyWindow(window);}
     void tray() {
         icon = {};
         icon.cbSize = sizeof(icon); icon.hWnd = window; icon.uID = 1;
@@ -164,7 +165,7 @@ struct App {
         if (selected == id_keyboard) {auto next=settings;next.keyboard_enabled=!next.keyboard_enabled;apply(next);}
         if (selected == id_mouse) {auto next=settings;next.mouse_enabled=!next.mouse_enabled;apply(next);}
         if (selected == id_editor) open_editor();
-        if (selected == id_exit && (!editor || editor->close())) DestroyWindow(window);
+        if(selected==id_exit)request_exit();
     }
     void suspend(bool value) { suspended = value; input.reset(); }
 };
@@ -190,7 +191,7 @@ LRESULT CALLBACK proc(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
             if (w == GIDC_REMOVAL) app->input.removed(reinterpret_cast<HANDLE>(l), now());
             return 0;
         case audio_changed:
-            if (w < 2) app->sink.update(static_cast<Group>(w), app->core);
+            if (w < 2) app->sink.update(static_cast<Group>(w), l, app->core);
             return 0;
         case WM_WTSSESSION_CHANGE:
             if (w == WTS_SESSION_LOCK || w == WTS_SESSION_LOGOFF || w == WTS_CONSOLE_DISCONNECT || w == WTS_REMOTE_DISCONNECT) app->suspend(true);

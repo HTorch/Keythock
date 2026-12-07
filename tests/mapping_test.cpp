@@ -13,6 +13,12 @@ int main() {
     { std::ofstream out(dir/"tone.wav",std::ios::binary); out.write(reinterpret_cast<const char*>(wav),sizeof(wav)); }
     try {
         MappingModel m; m.create(dir/"skin.json");
+        if(!fs::is_directory(dir/"keyboard") || !fs::is_directory(dir/"mouse")) return 19;
+        if(m.import_file(dir/"tone.wav",Group::keyboard)!="keyboard/tone.wav" ||
+           m.import_file(dir/"tone.wav",Group::mouse)!="mouse/tone.wav" ||
+           !fs::is_regular_file(dir/"tone.wav") ||
+           !fs::is_regular_file(dir/"keyboard"/"tone.wav") ||
+           !fs::is_regular_file(dir/"mouse"/"tone.wav")) return 20;
         std::vector<Target> selected{{Group::keyboard,"KeyA"},{Group::keyboard,"KeyB"}};
         m.apply(selected,"press","tone.wav"); m.repeat(selected,false);
         auto bank=m.save();

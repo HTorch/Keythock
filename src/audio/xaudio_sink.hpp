@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <xaudio2.h>
 #include <array>
+#include <deque>
 #include "core/arbiter.hpp"
 #include "assets/sound_bank.hpp"
 
@@ -15,7 +16,7 @@ public:
     void shutdown();
     void play(const Command&) override;
     void stop(Group) override;
-    void update(Group, Arbiter&);
+    void update(Group, LPARAM buffer_context, Arbiter&);
     bool set_bank(std::shared_ptr<const SoundBank> bank);
     void set_volume(Group, float);
     bool preview(PCM);
@@ -30,15 +31,20 @@ private:
         void STDMETHODCALLTYPE OnVoiceProcessingPassEnd() override {}
         void STDMETHODCALLTYPE OnStreamEnd() override {}
         void STDMETHODCALLTYPE OnBufferStart(void*) override {}
-        void STDMETHODCALLTYPE OnBufferEnd(void*) override { notify(); }
+        void STDMETHODCALLTYPE OnBufferEnd(void* context) override { notify(context); }
         void STDMETHODCALLTYPE OnLoopEnd(void*) override {}
-        void STDMETHODCALLTYPE OnVoiceError(void*, HRESULT) override { notify(); }
-        void notify() const { PostMessageW(window, audio_changed, static_cast<WPARAM>(group), 0); }
+        void STDMETHODCALLTYPE OnVoiceError(void* context, HRESULT) override { notify(context); }
+        void notify(void* context = nullptr) const {
+            PostMessageW(window, audio_changed, static_cast<WPARAM>(group), reinterpret_cast<LPARAM>(context));
+        }
     };
     struct Channel {
         Callback callback;
         IXAudio2SourceVoice* voice = nullptr;
         std::uint64_t generation = 0;
+        UINT_PTR next_onset = 0;
+        LPARAM onset = 0;
+        std::deque<Command> wheel_pending;
         float volume = 1.f;
         float gain = 1.f;
     };
@@ -61,6 +67,7 @@ private:
     void play_keyboard(Channel&, const Command&);
     void destroy_keyboard_voices();
     bool keyboard_busy() const;
+    void start_clip(Channel&, const Command&, const Clip&);
     Channel& channel(Group g) { return channels_[static_cast<unsigned>(g)]; }
 };
 }

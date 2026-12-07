@@ -4,308 +4,308 @@
   "name": "Hayyoth",
   "keyboard": {
     "default": {
-      "press": "audio/Keyboard - Alphanumeric.flac",
+      "press": "keyboard/Keyboard - Alphanumeric.flac",
       "repeat": true
     },
     "keys": {
       "AltLeft": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "AltRight": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "ArrowDown": {
-        "press": "audio/Keyboard - Space and Arrows.flac"
+        "press": "keyboard/Keyboard - Space and Arrows.flac"
       },
       "ArrowLeft": {
-        "press": "audio/Keyboard - Space and Arrows.flac"
+        "press": "keyboard/Keyboard - Space and Arrows.flac"
       },
       "ArrowRight": {
-        "press": "audio/Keyboard - Space and Arrows.flac"
+        "press": "keyboard/Keyboard - Space and Arrows.flac"
       },
       "ArrowUp": {
-        "press": "audio/Keyboard - Space and Arrows.flac"
+        "press": "keyboard/Keyboard - Space and Arrows.flac"
       },
       "Backquote": {
-        "press": "audio/Keyboard - Punctuation.flac"
+        "press": "keyboard/Keyboard - Punctuation.flac"
       },
       "Backslash": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "Backspace": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "BracketLeft": {
-        "press": "audio/Keyboard - Punctuation.flac"
+        "press": "keyboard/Keyboard - Punctuation.flac"
       },
       "BracketRight": {
-        "press": "audio/Keyboard - Punctuation.flac"
+        "press": "keyboard/Keyboard - Punctuation.flac"
       },
       "CapsLock": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "Comma": {
-        "press": "audio/Keyboard - Punctuation.flac"
+        "press": "keyboard/Keyboard - Punctuation.flac"
       },
       "ContextMenu": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "ControlLeft": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "ControlRight": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "Delete": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "Digit0": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "Digit1": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "Digit2": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "Digit3": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "Digit4": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "Digit5": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "Digit6": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "Digit7": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "Digit8": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "Digit9": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "End": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "Enter": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "Equal": {
-        "press": "audio/Keyboard - Punctuation.flac"
+        "press": "keyboard/Keyboard - Punctuation.flac"
       },
       "Escape": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "F1": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "F10": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "F11": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "F12": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "F2": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "F3": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "F4": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "F5": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "F6": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "F7": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "F8": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "F9": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "Home": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "Insert": {
-        "press": "audio/Keyboard - Space and Arrows.flac"
+        "press": "keyboard/Keyboard - Space and Arrows.flac"
       },
       "KeyA": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyB": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyC": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyD": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyE": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyF": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyG": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyH": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyI": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyJ": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyK": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyL": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyM": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyN": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyO": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyP": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyQ": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyR": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyS": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyT": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyU": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyV": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyW": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyX": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyY": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "KeyZ": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "MetaLeft": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "MetaRight": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "Minus": {
-        "press": "audio/Keyboard - Punctuation.flac"
+        "press": "keyboard/Keyboard - Punctuation.flac"
       },
       "Numpad0": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "Numpad1": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "Numpad2": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "Numpad3": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "Numpad4": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "Numpad5": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "Numpad6": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "Numpad7": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "Numpad8": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "Numpad9": {
-        "press": "audio/Keyboard - Alphanumeric.flac"
+        "press": "keyboard/Keyboard - Alphanumeric.flac"
       },
       "PageDown": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "PageUp": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "Period": {
-        "press": "audio/Keyboard - Punctuation.flac"
+        "press": "keyboard/Keyboard - Punctuation.flac"
       },
       "PrintScreen": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "Quote": {
-        "press": "audio/Keyboard - Punctuation.flac"
+        "press": "keyboard/Keyboard - Punctuation.flac"
       },
       "Semicolon": {
-        "press": "audio/Keyboard - Punctuation.flac"
+        "press": "keyboard/Keyboard - Punctuation.flac"
       },
       "ShiftLeft": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "ShiftRight": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       },
       "Slash": {
-        "press": "audio/Keyboard - Punctuation.flac"
+        "press": "keyboard/Keyboard - Punctuation.flac"
       },
       "Space": {
-        "press": "audio/Keyboard - Space and Arrows.flac"
+        "press": "keyboard/Keyboard - Space and Arrows.flac"
       },
       "Tab": {
-        "press": "audio/Keyboard - Modifiers.flac"
+        "press": "keyboard/Keyboard - Modifiers.flac"
       }
     }
   },
   "mouse": {
     "default": {
-      "press": "audio/Mouse - Click.flac",
+      "press": "mouse/Mouse - Click.flac",
       "repeat": false
     },
     "buttons": {
       "MouseLeft": {
-        "press": "audio/Mouse - Click.flac"
+        "press": "mouse/Mouse - Click.flac"
       },
       "MouseRight": {
-        "press": "audio/Mouse - Click.flac"
+        "press": "mouse/Mouse - Click.flac"
       }
     }
   }

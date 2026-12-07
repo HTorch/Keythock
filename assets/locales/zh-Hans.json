@@ -19,6 +19,7 @@
   "Built-in Default Sound Pack": "内置默认音效包",
   "Could not apply the setting.": "无法应用该设置。",
   "Could not change the startup setting.": "无法更改开机自启设置。",
+  "Exit Keythock when closing this window": "关闭此窗口时退出 Keythock",
   "Language": "语言",
   "Follow Windows": "跟随 Windows",
   "Settings...": "设置…",

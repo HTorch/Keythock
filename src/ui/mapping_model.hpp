@@ -13,8 +13,8 @@ public:
     bool dirty() const { return ready() && (!saved_ || doc_ != saved_doc_); }
     const std::filesystem::path& manifest() const { return manifest_; }
     std::vector<std::string> files() const;
-    std::string import_file(const std::filesystem::path&);
-    std::string import_pack(const std::filesystem::path&);
+    std::string import_file(const std::filesystem::path&, Group = Group::keyboard);
+    std::string import_pack(const std::filesystem::path&, Group = Group::keyboard);
     void apply(const std::vector<Target>&, const std::string& field, const std::string& relative);
     void randomize(const std::vector<Target>&, const std::string& field,
         std::vector<std::string> sounds, bool all_layers);

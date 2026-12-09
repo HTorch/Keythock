@@ -9,24 +9,30 @@ class SettingsPanel {
 public:
     using Change=std::function<void(const Settings&)>;
     SettingsPanel(Settings& settings,Change change,std::function<void()> editor,std::function<void()> reset,
-        std::function<std::wstring()> skin_name,std::function<void()> exit)
+        std::function<std::wstring()> skin_name,std::function<void()> exit,
+        std::function<void()> retry_save)
         :settings_(settings),change_(std::move(change)),editor_(std::move(editor)),reset_(std::move(reset)),
-        skin_name_(std::move(skin_name)),exit_(std::move(exit)){}
+        skin_name_(std::move(skin_name)),exit_(std::move(exit)),retry_save_(std::move(retry_save)){}
     ~SettingsPanel(){if(window_)DestroyWindow(window_);}
     void show();
     void sync();
     void refresh_language();
+    bool translate(MSG& message) const;
+    void set_save_error(bool failed, std::filesystem::path path = {});
 private:
     HWND window_=nullptr,keyboard_=nullptr,mouse_=nullptr,keyboard_value_=nullptr,mouse_value_=nullptr,keyboard_enable_=nullptr,mouse_enable_=nullptr,login_=nullptr,system_=nullptr,delay_=nullptr,hz_=nullptr,delay_value_=nullptr,hz_value_=nullptr,handoff_=nullptr,skin_=nullptr;
     HWND functions_=nullptr,shortcuts_=nullptr;
     HWND boost_=nullptr,mute_=nullptr,boost_warning_=nullptr;
     HWND random_volume_=nullptr;
     HWND repeat_enabled_=nullptr,exit_on_close_=nullptr,silent_startup_=nullptr;
+    HWND save_error_=nullptr,save_path_=nullptr,save_retry_=nullptr;
+    bool save_failed_=false;
+    std::filesystem::path failed_save_path_;
     HFONT font_=nullptr;
     struct Item {HWND h;RECT rect;const wchar_t* caption;};std::vector<Item> items_;
     Settings& settings_;Change change_;std::function<void()> editor_,reset_;
     std::function<std::wstring()> skin_name_;
-    std::function<void()> exit_;
+    std::function<void()> exit_,retry_save_;
     static LRESULT CALLBACK proc(HWND,UINT,WPARAM,LPARAM);
     LRESULT handle(UINT,WPARAM,LPARAM);
     void build();void layout();void update_values();void changed();

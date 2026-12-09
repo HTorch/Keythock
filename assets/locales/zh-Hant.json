@@ -85,5 +85,7 @@
   "Test Scroll": "滾輪測試",
   "Random Volume (50–100% of set volume)": "隨機音量（設定音量的 50%–100%）",
   "Repeat sounds while holding keys": "長按時重複播放音效",
-  "Keythock by HTorch · Always free · If you paid, ask for a refund": "Keythock · 作者 HTorch · 永久免費，付費請向商家申請退款"
+  "Keythock by HTorch · Always free · If you paid, ask for a refund": "Keythock · 作者 HTorch · 永久免費，付費請向商家申請退款",
+  "Settings not saved. Check folder permissions, then retry.": "設定未儲存。請檢查資料夾權限後重試。",
+  "Retry Save": "重試儲存"
 }

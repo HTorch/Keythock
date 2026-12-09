@@ -65,7 +65,21 @@ struct App {
     NOTIFYICONDATAW icon{};
     std::unique_ptr<MappingEditor> editor;
     std::unique_ptr<SettingsPanel> panel;
-    void persist(){try{save_settings(settings);}catch(const std::exception&){OutputDebugStringW(L"Keythock: could not save settings.\n");}}
+    bool settings_save_failed=false;
+    void persist(){
+        try{
+            save_settings(settings);
+            settings_save_failed=false;
+        }catch(const std::exception&){
+            settings_save_failed=true;
+            OutputDebugStringW(L"Keythock: could not save settings.\n");
+        }
+        if(panel){
+            std::filesystem::path attempted;
+            if(settings_save_failed)try{attempted=settings_path();}catch(const std::exception&){}
+            panel->set_save_error(settings_save_failed,std::move(attempted));
+        }
+    }
     void schedule_save(){SetTimer(window,settings_timer,300,nullptr);}
     void configure_repeat(){
         Time delay=static_cast<Time>(settings.repeat_delay_ms)*1000, period=1000000/settings.repeat_hz;
@@ -127,9 +141,16 @@ struct App {
         return name.empty()?active_skin.manifest.parent_path().filename().wstring():name;
     }
     void open_settings(){
-        if(!panel)panel=std::make_unique<SettingsPanel>(settings,[this](const Settings& s){apply(s);},
-            [this]{open_editor();},[this]{activate_skin(initial_skin(Settings{}));settings.skin.clear();schedule_save();},
-            [this]{return active_skin_name();},[this]{request_exit();});
+        if(!panel){
+            panel=std::make_unique<SettingsPanel>(settings,[this](const Settings& s){apply(s);},
+                [this]{open_editor();},[this]{activate_skin(initial_skin(Settings{}));settings.skin.clear();schedule_save();},
+                [this]{return active_skin_name();},[this]{request_exit();},[this]{KillTimer(window,settings_timer);persist();});
+            if(settings_save_failed){
+                std::filesystem::path attempted;
+                try{attempted=settings_path();}catch(const std::exception&){}
+                panel->set_save_error(true,std::move(attempted));
+            }
+        }
         panel->show();
     }
     void request_exit(){if(!editor||editor->close())DestroyWindow(window);}
@@ -260,7 +281,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR cmd, int) {
         while (running) {
             while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
                 if (msg.message == WM_QUIT) { running = false; break; }
-                if(!app.editor || !app.editor->translate(msg)){
+                if((!app.editor || !app.editor->translate(msg)) && (!app.panel || !app.panel->translate(msg))){
                     TranslateMessage(&msg); DispatchMessageW(&msg);
                 }
                 if (!app.suspended) app.core.tick(now());

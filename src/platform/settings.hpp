@@ -20,6 +20,7 @@ struct Settings {
 };
 std::filesystem::path executable_path();
 std::filesystem::path data_path();
+std::filesystem::path settings_path();
 std::filesystem::path skins_path();
 std::filesystem::path default_skin_config();
 Settings load_settings();

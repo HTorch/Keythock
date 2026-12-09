@@ -13,6 +13,7 @@ fs::path executable_path(){ wchar_t p[32768]{}; auto n=GetModuleFileNameW(nullpt
 fs::path data_path(){
     return executable_path().parent_path();
 }
+fs::path settings_path(){ return data_path()/L"settings.json"; }
 fs::path skins_path(){ return data_path()/L"assets"/L"skins"; }
 fs::path default_skin_config(){
     return executable_path().parent_path()/L"assets"/L"skins"/L"default"/L"skin.json";
@@ -20,7 +21,7 @@ fs::path default_skin_config(){
 Settings load_settings(){
     Settings s;
     try{
-        auto p=data_path()/L"settings.json";if(!fs::is_regular_file(p)||fs::file_size(p)>1024u*1024u)return s;
+        auto p=settings_path();if(!fs::is_regular_file(p)||fs::file_size(p)>1024u*1024u)return s;
         std::ifstream in(p,std::ios::binary);auto j=Json::parse(in);if(j.value("schema_version",0)!=1)return s;
         Settings loaded;
         loaded.keyboard_enabled=j.value("keyboard_enabled",true);loaded.mouse_enabled=j.value("mouse_enabled",true);
@@ -40,8 +41,8 @@ Settings load_settings(){
     }catch(const std::exception&){return s;}
 }
 void save_settings(const Settings& s){
-    auto root=data_path();fs::create_directories(root);
-    auto p=root/L"settings.json",temp=root/(L"settings-"+std::to_wstring(GetCurrentProcessId())+L".tmp");
+    const auto p=settings_path(), root=p.parent_path();fs::create_directories(root);
+    auto temp=root/(L"settings-"+std::to_wstring(GetCurrentProcessId())+L".tmp");
     Json j={{"schema_version",1},{"keyboard_enabled",s.keyboard_enabled},{"mouse_enabled",s.mouse_enabled},
         {"keyboard_volume",s.keyboard_volume},{"mouse_volume",s.mouse_volume},{"sound_boost",s.sound_boost},{"mute_all",s.mute_all},{"system_repeat",s.system_repeat},
         {"preview_volume",s.preview_volume},{"preview_muted",s.preview_muted},
@@ -52,7 +53,7 @@ void save_settings(const Settings& s){
         {"oldest_held",s.oldest_held},{"repeat_functions",s.repeat_functions},{"repeat_shortcuts",s.repeat_shortcuts},{"repeat_delay_ms",s.repeat_delay_ms},{"repeat_hz",s.repeat_hz},{"skin",s.skin.u8string()},{"language",s.language}};
     auto attributes=GetFileAttributesW(temp.c_str());if(attributes!=INVALID_FILE_ATTRIBUTES)throw std::runtime_error("Settings temporary file already exists");
     struct Cleanup{fs::path p;~Cleanup(){std::error_code ec;fs::remove(p,ec);}}cleanup{temp};
-    {std::ofstream out(temp,std::ios::binary);out<<j.dump(2)<<'\n';if(!out)throw std::runtime_error("Cannot write settings");}
+    {std::ofstream out(temp,std::ios::binary);out<<j.dump(2)<<'\n';out.close();if(!out)throw std::runtime_error("Cannot write settings");}
     if(!MoveFileExW(temp.c_str(),p.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))throw std::runtime_error("Cannot save settings");
 }
 bool login_enabled(){HKEY k=nullptr;if(RegOpenKeyExW(HKEY_CURRENT_USER,run_key,0,KEY_QUERY_VALUE,&k)!=ERROR_SUCCESS)return false;DWORD type=0,size=0;auto r=RegQueryValueExW(k,L"Keythock",nullptr,&type,nullptr,&size);RegCloseKey(k);return r==ERROR_SUCCESS&&(type==REG_SZ||type==REG_EXPAND_SZ)&&size>sizeof(wchar_t);}

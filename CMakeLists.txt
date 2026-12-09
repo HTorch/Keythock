@@ -31,7 +31,14 @@ if(WIN32)
         src/ui/mapping_editor.cpp
         src/ui/settings_panel.cpp
         src/ui/localization.cpp
-        src/platform/settings.cpp)
+        src/platform/settings.cpp
+        src/platform/startup.cpp)
+    add_executable(keythock_startup_tests tests/startup_test.cpp src/platform/startup.cpp)
+    target_include_directories(keythock_startup_tests PRIVATE src)
+    target_compile_definitions(keythock_startup_tests PRIVATE WINVER=0x0602 _WIN32_WINNT=0x0602 NOMINMAX)
+    target_compile_options(keythock_startup_tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/W4;/utf-8>)
+    target_link_libraries(keythock_startup_tests PRIVATE advapi32)
+    add_test(NAME startup COMMAND keythock_startup_tests)
     target_link_libraries(Keythock PRIVATE keythock_core user32 gdi32 shell32 ole32 wtsapi32 comctl32 uxtheme advapi32)
     target_compile_definitions(Keythock PRIVATE UNICODE _UNICODE WINVER=0x0602 _WIN32_WINNT=0x0602 NOMINMAX)
     target_compile_options(Keythock PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/W4;/utf-8>)

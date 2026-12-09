@@ -22,6 +22,7 @@ public:
 private:
     HWND window_=nullptr,keyboard_=nullptr,mouse_=nullptr,keyboard_value_=nullptr,mouse_value_=nullptr,keyboard_enable_=nullptr,mouse_enable_=nullptr,login_=nullptr,system_=nullptr,delay_=nullptr,hz_=nullptr,delay_value_=nullptr,hz_value_=nullptr,handoff_=nullptr,skin_=nullptr;
     HWND functions_=nullptr,shortcuts_=nullptr;
+    HWND startup_status_=nullptr;
     HWND boost_=nullptr,mute_=nullptr,boost_warning_=nullptr;
     HWND random_volume_=nullptr;
     HWND repeat_enabled_=nullptr,exit_on_close_=nullptr,silent_startup_=nullptr;
@@ -35,6 +36,6 @@ private:
     std::function<void()> exit_,retry_save_;
     static LRESULT CALLBACK proc(HWND,UINT,WPARAM,LPARAM);
     LRESULT handle(UINT,WPARAM,LPARAM);
-    void build();void layout();void update_values();void changed();
+    void build();void layout();void update_values();void changed();void sync_startup();
 };
 }

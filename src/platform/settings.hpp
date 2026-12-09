@@ -25,6 +25,4 @@ std::filesystem::path skins_path();
 std::filesystem::path default_skin_config();
 Settings load_settings();
 void save_settings(const Settings&);
-bool login_enabled();
-bool set_login_enabled(bool);
 }

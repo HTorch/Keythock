@@ -1,5 +1,6 @@
 #include "ui/settings_panel.hpp"
 #include "ui/localization.hpp"
+#include "platform/startup.hpp"
 #include <commctrl.h>
 #include <shellapi.h>
 #include <algorithm>
@@ -62,7 +63,8 @@ void SettingsPanel::build(){
     mouse_enable_=add(L"BUTTON",L"Mouse Sounds",BS_AUTOCHECKBOX|WS_TABSTOP,20,122,370,28,enable_mouse);
     mouse_=slider(20,152,mouse_volume,0,100);mouse_value_=add(L"STATIC",L"",SS_LEFT,410,158,95,28);
     random_volume_=add(L"BUTTON",L"Random Volume (50–100% of set volume)",BS_AUTOCHECKBOX|WS_TABSTOP,20,196,620,28,random_volume);
-    login_=add(L"BUTTON",L"Run at Startup",BS_AUTOCHECKBOX|WS_TABSTOP,20,235,575,28,autostart);
+    login_=add(L"BUTTON",L"Run at Startup",BS_AUTOCHECKBOX|WS_TABSTOP,20,225,575,28,autostart);
+    startup_status_=add(L"STATIC",L"",SS_LEFT|SS_NOPREFIX,37,251,603,22);
     silent_startup_=add(L"BUTTON",L"Start silently next time",BS_AUTOCHECKBOX|WS_TABSTOP,20,271,620,28,silent_startup);
     repeat_enabled_=add(L"BUTTON",L"Repeat sounds while holding keys",BS_AUTOCHECKBOX|WS_TABSTOP,20,307,620,28,repeat_enabled);
     system_=add(L"BUTTON",L"Use Windows Repeat Settings",BS_AUTOCHECKBOX|WS_TABSTOP,20,346,580,28,follow_system);
@@ -101,6 +103,7 @@ void SettingsPanel::refresh_language(){
     SendMessageW(languages,CB_INSERTSTRING,0,reinterpret_cast<LPARAM>(tr(L"Follow Windows")));
     SendMessageW(languages,CB_SETCURSEL,selected,0);
     update_values();
+    sync_startup();
 }
 void SettingsPanel::layout(){if(items_.empty())return;RECT r{};GetClientRect(window_,&r);double sx=r.right/660.0,sy=r.bottom/(save_failed_?828.0:766.0);int px=std::max(14,static_cast<int>(17*std::min(sx,sy)));HFONT next=CreateFontW(-px,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");for(auto& i:items_){MoveWindow(i.h,static_cast<int>(i.rect.left*sx),static_cast<int>(i.rect.top*sy),static_cast<int>((i.rect.right-i.rect.left)*sx),static_cast<int>((i.rect.bottom-i.rect.top)*sy),TRUE);SendMessageW(i.h,WM_SETFONT,reinterpret_cast<WPARAM>(next),TRUE);}if(font_)DeleteObject(font_);font_=next;}
 void SettingsPanel::update_values(){SetWindowTextW(keyboard_value_,(std::to_wstring(settings_.keyboard_volume)+L"%").c_str());SetWindowTextW(mouse_value_,(std::to_wstring(settings_.mouse_volume)+L"%").c_str());SetWindowTextW(delay_value_,(std::to_wstring(settings_.repeat_delay_ms)+L" ms").c_str());SetWindowTextW(hz_value_,(std::to_wstring(settings_.repeat_hz)+L" Hz").c_str());EnableWindow(delay_,!settings_.system_repeat);EnableWindow(hz_,!settings_.system_repeat);
@@ -109,11 +112,29 @@ void SettingsPanel::update_values(){SetWindowTextW(keyboard_value_,(std::to_wstr
     label+=skin_name_();
     SetWindowTextW(skin_,label.c_str());
 }
-void SettingsPanel::sync(){if(!window_||!keyboard_)return;check(keyboard_enable_,settings_.keyboard_enabled);check(mouse_enable_,settings_.mouse_enabled);check(login_,login_enabled());check(system_,settings_.system_repeat);check(handoff_,settings_.oldest_held);check(functions_,settings_.repeat_functions);check(shortcuts_,settings_.repeat_shortcuts);check(boost_,settings_.sound_boost);check(mute_,settings_.mute_all);check(random_volume_,settings_.random_volume);check(repeat_enabled_,settings_.repeat_enabled);check(exit_on_close_,settings_.exit_on_close);check(silent_startup_,settings_.silent_startup);ShowWindow(boost_warning_,settings_.sound_boost?SW_SHOW:SW_HIDE);for(auto slider:{keyboard_,mouse_})if(SendMessageW(slider,TBM_GETRANGEMAX,0,0)!=settings_.volume_limit()){SendMessageW(slider,TBM_SETRANGEMAX,TRUE,settings_.volume_limit());SendMessageW(slider,TBM_SETTICFREQ,settings_.volume_limit()/10,0);}SendMessageW(keyboard_,TBM_SETPOS,TRUE,settings_.keyboard_volume);SendMessageW(mouse_,TBM_SETPOS,TRUE,settings_.mouse_volume);SendMessageW(delay_,TBM_SETPOS,TRUE,settings_.repeat_delay_ms);SendMessageW(hz_,TBM_SETPOS,TRUE,settings_.repeat_hz);update_values();}
+void SettingsPanel::sync_startup(){
+    if(!login_||!startup_status_)return;
+    const auto state=inspect_startup(HKEY_CURRENT_USER,executable_path());
+    check(login_,state==StartupStatus::enabled);
+    EnableWindow(login_,state==StartupStatus::enabled||state==StartupStatus::off||
+        state==StartupStatus::missing_target);
+    const wchar_t* hint=L"";
+    switch(state){
+    case StartupStatus::missing_target:hint=L"Old startup path is missing. Check the box to repair it.";break;
+    case StartupStatus::other_copy:hint=L"Startup is set for another copy. Turn it off in that copy first.";break;
+    case StartupStatus::disabled_by_windows:hint=L"Disabled in Windows Settings > Apps > Startup.";break;
+    case StartupStatus::unknown_entry:hint=L"Unrecognized startup entry. Check Windows Startup apps.";break;
+    case StartupStatus::unavailable:hint=L"Could not verify the Windows startup setting.";break;
+    default:break;
+    }
+    SetWindowTextW(startup_status_,tr(hint));
+}
+void SettingsPanel::sync(){if(!window_||!keyboard_)return;check(keyboard_enable_,settings_.keyboard_enabled);check(mouse_enable_,settings_.mouse_enabled);sync_startup();check(system_,settings_.system_repeat);check(handoff_,settings_.oldest_held);check(functions_,settings_.repeat_functions);check(shortcuts_,settings_.repeat_shortcuts);check(boost_,settings_.sound_boost);check(mute_,settings_.mute_all);check(random_volume_,settings_.random_volume);check(repeat_enabled_,settings_.repeat_enabled);check(exit_on_close_,settings_.exit_on_close);check(silent_startup_,settings_.silent_startup);ShowWindow(boost_warning_,settings_.sound_boost?SW_SHOW:SW_HIDE);for(auto slider:{keyboard_,mouse_})if(SendMessageW(slider,TBM_GETRANGEMAX,0,0)!=settings_.volume_limit()){SendMessageW(slider,TBM_SETRANGEMAX,TRUE,settings_.volume_limit());SendMessageW(slider,TBM_SETTICFREQ,settings_.volume_limit()/10,0);}SendMessageW(keyboard_,TBM_SETPOS,TRUE,settings_.keyboard_volume);SendMessageW(mouse_,TBM_SETPOS,TRUE,settings_.mouse_volume);SendMessageW(delay_,TBM_SETPOS,TRUE,settings_.repeat_delay_ms);SendMessageW(hz_,TBM_SETPOS,TRUE,settings_.repeat_hz);update_values();}
 void SettingsPanel::changed(){auto next=settings_;next.keyboard_enabled=checked(keyboard_enable_);next.mouse_enabled=checked(mouse_enable_);next.sound_boost=checked(boost_);next.mute_all=checked(mute_);next.random_volume=checked(random_volume_);next.repeat_enabled=checked(repeat_enabled_);next.exit_on_close=checked(exit_on_close_);next.silent_startup=checked(silent_startup_);next.system_repeat=checked(system_);next.oldest_held=checked(handoff_);next.repeat_functions=checked(functions_);next.repeat_shortcuts=checked(shortcuts_);next.keyboard_volume=value(keyboard_);next.mouse_volume=value(mouse_);next.clamp_volumes();next.repeat_delay_ms=value(delay_);next.repeat_hz=value(hz_);change_(next);update_values();}
 LRESULT SettingsPanel::handle(UINT m,WPARAM w,LPARAM l){switch(m){
     case WM_CREATE:build();return 0;
     case WM_SIZE:if(w!=SIZE_MINIMIZED)layout();return 0;
+    case WM_ACTIVATE:if(LOWORD(w)!=WA_INACTIVE)sync_startup();break;
     case WM_GETMINMAXINFO:{auto* p=reinterpret_cast<MINMAXINFO*>(l);p->ptMinTrackSize={590,632};return 0;}
     case WM_HSCROLL:changed();return 0;
     case WM_COMMAND:
@@ -134,7 +155,7 @@ LRESULT SettingsPanel::handle(UINT m,WPARAM w,LPARAM l){switch(m){
             }
             return 0;
         }
-        if(HIWORD(w)==BN_CLICKED){switch(LOWORD(w)){case autostart:if(!set_login_enabled(checked(login_))){MessageBoxW(window_,tr(L"Could not change the startup setting."),L"Keythock",MB_ICONERROR);sync();}break;case reset_volume:{auto next=settings_;next.keyboard_volume=next.mouse_volume=100;change_(next);sync();break;}case edit_skin:editor_();break;case default_skin:reset_();sync();break;case open_assets:{auto p=skins_path();std::filesystem::create_directories(p);ShellExecuteW(window_,L"open",p.c_str(),nullptr,nullptr,SW_SHOWNORMAL);break;}default:changed();break;}}return 0;
+        if(HIWORD(w)==BN_CLICKED){switch(LOWORD(w)){case autostart:if(!set_startup(HKEY_CURRENT_USER,executable_path(),checked(login_)))MessageBoxW(window_,tr(L"Could not change the startup setting."),L"Keythock",MB_ICONERROR);sync_startup();break;case reset_volume:{auto next=settings_;next.keyboard_volume=next.mouse_volume=100;change_(next);sync();break;}case edit_skin:editor_();break;case default_skin:reset_();sync();break;case open_assets:{auto p=skins_path();std::filesystem::create_directories(p);ShellExecuteW(window_,L"open",p.c_str(),nullptr,nullptr,SW_SHOWNORMAL);break;}default:changed();break;}}return 0;
     case WM_SYSCOMMAND:
         if((w&0xfff0)==SC_MINIMIZE){ShowWindow(window_,SW_HIDE);return 0;}
         break;

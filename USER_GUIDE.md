@@ -1,9 +1,9 @@
 # Keythock — Client quick start / 客户端使用说明
 
-1. Extract the entire ZIP to a dedicated folder. Run `Keythock.exe`. No installation or administrator privileges are required.
+1. On Windows x64, extract the entire ZIP to a dedicated folder you can write to. Do not run the EXE from inside the ZIP. Run `Keythock.exe`. No installation or administrator privileges are required.
 2. Adjust keyboard and mouse volume independently. Enable **Volume Boost (200%)** to extend both sliders. High gain may distort. **Mute All** preserves your volume and group preferences, and **Reset Volume** restores both sliders to 100%. Minimizing Settings hides it in the notification area. Closing Settings does the same by default. Enable **Exit Keythock when closing this window** to quit the app when you close Settings. The tray icon reopens Settings. Its right-click menu includes volume presets and Exit Keythock.
    Enable **Random Volume** to vary each keystroke and click from 50% to 100% of its group's slider setting. The setting is off by default.
-3. **Run at Startup** launches Keythock in the tray when you sign in to Windows. Enable **Start silently next time** to keep Keythock in the tray when you double-click the executable or launch it at sign-in. Use the tray icon to open Settings. To move or delete a client that has startup enabled, turn that option off first.
+3. **Run at Startup** launches Keythock in the tray when you sign in to Windows. Enable **Start silently next time** to keep Keythock in the tray when you double-click the executable or launch it at sign-in. Use the tray icon to open Settings. Before moving or deleting the folder, turn off **Run at Startup**. If you already moved it, open Keythock from the new location and check **Run at Startup** to repair a missing old path. If startup belongs to another existing copy, turn it off in that copy first. If Windows disabled it, re-enable Keythock in **Windows Settings > Apps > Startup**.
 4. Keyboard repeat follows Windows by default. Esc, Tab, Caps Lock, modifier and function keys do not generate hold repeats unless explicitly configured. Ctrl/Alt/Win shortcuts also suppress hold repeats by default. Normal letters, Backspace and arrow keys still repeat. Shift + letter works normally. Some Fn keys are handled entirely by keyboard firmware.
 5. Open **Skin Editor** from Settings. Pick a sound in the library and select the blue **Press**, green **Release**, or purple **Repeat Sound** layer. Click a key to paint it or drag over several. Shift-drag fills a rectangle, right-drag erases the current layer, and Ctrl-drag selects keys for batch actions. **Reset Selected Keys** clears the selected keys’ custom mappings. **Reset Entire Skin** restores the built-in mappings, group sounds, and repeat settings for the whole skin. Both actions preserve imported files. Undo with Ctrl+Z, redo with Ctrl+Y or Ctrl+Shift+Z, and save and apply with Ctrl+S.
 6. The skin editor opens the active skin and shows its audio in an expandable Sound Library. New packs contain Keyboard and Mouse folders. Select a folder before importing audio. File names can be freely chosen. The included Hayyoth preset at `assets/skins/default/skin.json` plays by default. Use **Open Skin** to edit a different skin or **Use Default Sounds** in Settings to switch playback back to the saved default skin.
@@ -19,7 +19,7 @@
 
 - 将压缩包完整解压到单独目录，运行 `Keythock.exe`，无需安装。
 - 设置页的滑块可分别调节键盘和鼠标音量。开启「音量增强」后上限为 200%，可能产生失真。「全部静音」会保留音量设置，「重置音量」会恢复到 100%。关闭设置页后程序驻留托盘，可通过右键菜单快速调节音量或退出。
-- 开机自启默认关闭，按需开启；移动或删除客户端前请关闭自启。
+- 开机自启默认关闭，按需开启；移动或删除客户端前请关闭自启。如果已移动，请在新位置打开 Keythock；若提示旧路径失效，重新勾选自启即可修复。若自启指向另一个仍存在的副本，请先在该副本中关闭；若被 Windows 禁用，请在「设置 > 应用 > 启动」中重新启用。
 - 默认跟随系统按键重复延迟与速度，也可自行设置。功能键和 Ctrl/Alt/Win 快捷键默认不长按重复，正常输入不受影响。
 - 双击托盘图标或设置页的当前皮肤可打开编辑器。新建和打开从便携版的 \`assets/skins\` 开始。可把多个文件拖到音效库，也可把单个文件拖到键位上；按键帽太短时，悬停可看全名。
 - 编辑器支持 ANSI/ISO/JIS、单选、Ctrl 多选和框选。鼠标侧键 4、5 显示为 X1、X2；更多侧键可在驱动内设为 F13–F24，再使用对应的扩展键。

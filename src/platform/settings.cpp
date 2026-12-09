@@ -8,7 +8,6 @@
 namespace keythock {
 namespace fs = std::filesystem;
 using Json=nlohmann::json;
-constexpr const wchar_t* run_key=L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 fs::path executable_path(){ wchar_t p[32768]{}; auto n=GetModuleFileNameW(nullptr,p,ARRAYSIZE(p)); if(!n||n>=ARRAYSIZE(p))throw std::runtime_error("Cannot resolve executable path");return fs::path(p); }
 fs::path data_path(){
     return executable_path().parent_path();
@@ -55,13 +54,5 @@ void save_settings(const Settings& s){
     struct Cleanup{fs::path p;~Cleanup(){std::error_code ec;fs::remove(p,ec);}}cleanup{temp};
     {std::ofstream out(temp,std::ios::binary);out<<j.dump(2)<<'\n';out.close();if(!out)throw std::runtime_error("Cannot write settings");}
     if(!MoveFileExW(temp.c_str(),p.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))throw std::runtime_error("Cannot save settings");
-}
-bool login_enabled(){HKEY k=nullptr;if(RegOpenKeyExW(HKEY_CURRENT_USER,run_key,0,KEY_QUERY_VALUE,&k)!=ERROR_SUCCESS)return false;DWORD type=0,size=0;auto r=RegQueryValueExW(k,L"Keythock",nullptr,&type,nullptr,&size);RegCloseKey(k);return r==ERROR_SUCCESS&&(type==REG_SZ||type==REG_EXPAND_SZ)&&size>sizeof(wchar_t);}
-bool set_login_enabled(bool enabled){
-    HKEY k=nullptr;if(RegCreateKeyExW(HKEY_CURRENT_USER,run_key,0,nullptr,0,KEY_SET_VALUE,nullptr,&k,nullptr)!=ERROR_SUCCESS)return false;
-    LSTATUS status;
-    if(enabled){auto command=L"\""+executable_path().wstring()+L"\" --background";status=RegSetValueExW(k,L"Keythock",0,REG_SZ,reinterpret_cast<const BYTE*>(command.c_str()),static_cast<DWORD>((command.size()+1)*sizeof(wchar_t)));}
-    else{status=RegDeleteValueW(k,L"Keythock");if(status==ERROR_FILE_NOT_FOUND)status=ERROR_SUCCESS;}
-    RegCloseKey(k);return status==ERROR_SUCCESS;
 }
 }

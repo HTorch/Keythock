@@ -18,7 +18,7 @@ add_test(NAME core COMMAND keythock_tests)
 add_executable(keythock_asset_tests tests/asset_test.cpp)
 target_link_libraries(keythock_asset_tests PRIVATE keythock_core)
 add_test(NAME assets COMMAND keythock_asset_tests)
-add_test(NAME default_skin COMMAND keythock_asset_tests --default-config "${CMAKE_CURRENT_SOURCE_DIR}/assets/skins/default/skin.json")
+add_test(NAME default_skin COMMAND keythock_asset_tests --default-config "${CMAKE_CURRENT_SOURCE_DIR}/assets/soundpacks/default/soundpack.json")
 add_executable(keythock_mapping_tests tests/mapping_test.cpp)
 target_link_libraries(keythock_mapping_tests PRIVATE keythock_core)
 add_test(NAME mapping COMMAND keythock_mapping_tests)
@@ -31,28 +31,36 @@ if(WIN32)
         src/ui/mapping_editor.cpp
         src/ui/settings_panel.cpp
         src/ui/localization.cpp
+        src/ui/visual_theme.cpp
         src/platform/settings.cpp
         src/platform/startup.cpp)
+    add_executable(keythock_visual_theme_tests tests/visual_theme_test.cpp src/ui/visual_theme.cpp src/ui/localization.cpp src/platform/settings.cpp)
+    target_include_directories(keythock_visual_theme_tests PRIVATE src third_party)
+    target_compile_definitions(keythock_visual_theme_tests PRIVATE UNICODE _UNICODE WINVER=0x0602 _WIN32_WINNT=0x0602 NOMINMAX)
+    target_compile_options(keythock_visual_theme_tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/W4;/utf-8>)
+    target_link_libraries(keythock_visual_theme_tests PRIVATE user32 gdi32)
+    add_test(NAME visual_theme COMMAND keythock_visual_theme_tests)
     add_executable(keythock_startup_tests tests/startup_test.cpp src/platform/startup.cpp)
     target_include_directories(keythock_startup_tests PRIVATE src)
     target_compile_definitions(keythock_startup_tests PRIVATE WINVER=0x0602 _WIN32_WINNT=0x0602 NOMINMAX)
     target_compile_options(keythock_startup_tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/W4;/utf-8>)
     target_link_libraries(keythock_startup_tests PRIVATE advapi32)
     add_test(NAME startup COMMAND keythock_startup_tests)
-    target_link_libraries(Keythock PRIVATE keythock_core user32 gdi32 shell32 ole32 wtsapi32 comctl32 uxtheme advapi32)
+    target_link_libraries(Keythock PRIVATE keythock_core user32 gdi32 shell32 ole32 wtsapi32 comctl32 comdlg32 uxtheme advapi32)
     target_compile_definitions(Keythock PRIVATE UNICODE _UNICODE WINVER=0x0602 _WIN32_WINNT=0x0602 NOMINMAX)
     target_compile_options(Keythock PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/W4;/utf-8>)
     file(GLOB language_catalogs CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/locales/*.json")
     add_custom_target(keythock_runtime_assets
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Keythock>/assets/locales"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different ${language_catalogs} "$<TARGET_FILE_DIR:Keythock>/assets/locales"
-        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/assets/skins/default" "$<TARGET_FILE_DIR:Keythock>/assets/skins/default"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/assets/soundpacks/default" "$<TARGET_FILE_DIR:Keythock>/assets/soundpacks/default"
         VERBATIM)
     add_dependencies(Keythock keythock_runtime_assets)
     install(FILES ${language_catalogs} DESTINATION assets/locales)
-    install(DIRECTORY assets/skins/default DESTINATION assets/skins)
+    install(DIRECTORY assets/soundpacks/default DESTINATION assets/soundpacks)
+    install(DIRECTORY assets/themes DESTINATION assets)
     install(TARGETS Keythock RUNTIME DESTINATION .)
     install(FILES USER_GUIDE.md LICENSE THIRD_PARTY_NOTICES.md DESTINATION .)
     install(FILES third_party/dr_libs_LICENSE third_party/stb_LICENSE third_party/json_LICENSE.MIT third_party/miniz_LICENSE DESTINATION licenses)
-    install(FILES schemas/skin-v1.schema.json DESTINATION docs)
+    install(FILES schemas/soundpack-v1.schema.json schemas/appearance-v1.schema.json DESTINATION docs)
 endif()

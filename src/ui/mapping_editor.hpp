@@ -6,6 +6,7 @@
 #include <map>
 #include <optional>
 #include "ui/mapping_model.hpp"
+#include "ui/visual_theme.hpp"
 
 namespace keythock {
 struct InputSoundScope;
@@ -14,12 +15,14 @@ public:
     using Activate = std::function<void(SoundBank, const std::filesystem::path&)>;
     using Preview = std::function<void(PCM)>;
     using PreviewSettings = std::function<void(int, bool)>;
-    MappingEditor(Activate activate, Preview preview, PreviewSettings preview_settings, int volume, bool muted, std::function<void()> on_close)
+    MappingEditor(Activate activate, Preview preview, PreviewSettings preview_settings, int volume, bool muted, std::function<void()> on_close, VisualTheme& theme)
         : activate_(std::move(activate)), preview_(std::move(preview)),
-          preview_settings_(std::move(preview_settings)), preview_volume_(volume), preview_muted_(muted), on_close_(std::move(on_close)) {}
+          preview_settings_(std::move(preview_settings)), preview_volume_(volume), preview_muted_(muted), on_close_(std::move(on_close)), theme_(theme) {}
     ~MappingEditor(){if(hwnd_)DestroyWindow(hwnd_);}
     void show(const std::filesystem::path& active_manifest);
     void refresh_language();
+    void refresh_theme();
+    void set_icon(HICON icon){if(hwnd_){SendMessageW(hwnd_,WM_SETICON,ICON_BIG,reinterpret_cast<LPARAM>(icon));SendMessageW(hwnd_,WM_SETICON,ICON_SMALL,reinterpret_cast<LPARAM>(icon));}}
     bool close();
     bool translate(MSG& message) const;
     InputSoundScope input_scope() const;
@@ -40,6 +43,7 @@ private:
     struct Control { HWND h; RECT rect; const wchar_t* caption; };
     std::vector<Control> controls_;
     HFONT font_=nullptr;
+    HBRUSH theme_brush_=nullptr;
     std::map<int, HFONT> key_fonts_;
     double sx_=1,sy_=1;
     MappingModel model_;
@@ -49,6 +53,7 @@ private:
     int preview_volume_;
     bool preview_muted_;
     std::function<void()> on_close_;
+    VisualTheme& theme_;
     std::vector<Tile> tiles_;
     std::vector<Target> selected_;
     std::vector<std::string> assets_;

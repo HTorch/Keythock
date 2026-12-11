@@ -1,5 +1,6 @@
 #include <windows.h>
 #include "ui/localization.hpp"
+#include "ui/visual_theme.hpp"
 #include <shellapi.h>
 #include <wtsapi32.h>
 #include <chrono>
@@ -23,13 +24,22 @@ constexpr UINT id_mute=6, keyboard_preset=1000, mouse_preset=2000;
 Time now() {
     return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
+std::filesystem::path portable_path(const std::filesystem::path& path) {
+    if(path.empty() || !path.is_absolute())return path;
+    const auto relative=path.lexically_normal().lexically_relative(data_path().lexically_normal());
+    if(relative.empty() || *relative.begin()==L"..")return path;
+    return relative;
+}
 struct LoadedSkin {
     std::shared_ptr<const SoundBank> bank;
     std::filesystem::path manifest;
 };
 LoadedSkin initial_skin(const Settings& settings) {
-    if(!settings.skin.empty()){
-        try{return {std::make_shared<const SoundBank>(SoundBank::native_skin(settings.skin)),settings.skin};}
+    if(!settings.sound_pack.empty()){
+        try{
+            const auto path=settings.sound_pack.is_absolute()?settings.sound_pack:data_path()/settings.sound_pack;
+            return {std::make_shared<const SoundBank>(SoundBank::native_skin(path)),path};
+        }
         catch(const std::exception&){OutputDebugStringW(L"Keythock: selected skin unavailable; using fallback.\n");}
     }
     try{
@@ -58,6 +68,8 @@ struct App {
     Arbiter core{sink};
     RawInputSource input{core,[this]{sink.stop_preview();}};
     Settings settings;
+    VisualTheme visual_theme;
+    HICON theme_icon=nullptr;
     LoadedSkin active_skin;
     HWND window = nullptr;
     UINT taskbar_created = 0;
@@ -89,14 +101,37 @@ struct App {
     void apply(const Settings& next,bool force=false){
         bool timing=force||settings.system_repeat!=next.system_repeat||settings.repeat_delay_ms!=next.repeat_delay_ms||settings.repeat_hz!=next.repeat_hz||settings.oldest_held!=next.oldest_held;
         const bool language_changed=settings.language!=next.language;
+        const bool visual_changed=settings.visual_skin!=next.visual_skin;
+        HICON next_icon=nullptr;
+        VisualTheme next_theme;
+        if(visual_changed){
+            const auto theme_path=next.visual_skin.empty()||next.visual_skin.is_absolute()
+                ? next.visual_skin : data_path()/next.visual_skin;
+            next_theme=load_visual_theme(theme_path);
+            if(!next_theme.icon.empty()){
+                next_icon=static_cast<HICON>(LoadImageW(nullptr,next_theme.icon.c_str(),IMAGE_ICON,0,0,LR_LOADFROMFILE|LR_DEFAULTSIZE));
+                if(!next_icon)throw std::runtime_error("Could not load appearance icon");
+            }
+        }
         const bool startup_changed=settings.silent_startup!=next.silent_startup;
-        settings=next; settings.clamp_volumes();
+        settings=next; settings.visual_skin=portable_path(settings.visual_skin); settings.clamp_volumes();
+        if(visual_changed){
+            const auto old_icon=theme_icon;
+            theme_icon=next_icon;
+            visual_theme=std::move(next_theme);
+            auto window_icon=theme_icon?theme_icon:LoadIconW(nullptr,IDI_APPLICATION);
+            if(panel)panel->set_icon(window_icon);
+            if(editor)editor->set_icon(window_icon);
+            if(window){SendMessageW(window,WM_SETICON,ICON_BIG,reinterpret_cast<LPARAM>(window_icon));SendMessageW(window,WM_SETICON,ICON_SMALL,reinterpret_cast<LPARAM>(window_icon));}
+            if(this->icon.hWnd){this->icon.hIcon=window_icon;this->icon.uFlags=NIF_ICON;Shell_NotifyIconW(NIM_MODIFY,&this->icon);}
+            if(old_icon)DestroyIcon(old_icon);
+        }
         if(language_changed){
             load_ui_language(settings.language);
             if(panel)panel->refresh_language();
             if(editor)editor->refresh_language();
         }
-        if(language_changed||startup_changed)persist();
+        if(language_changed||startup_changed||visual_changed)persist();
         core.randomize_volume(settings.random_volume);
         core.enable_repeat(settings.repeat_enabled);
         sink.set_volume(Group::keyboard,settings.mute_all?0.f:settings.keyboard_volume/100.f);sink.set_volume(Group::mouse,settings.mute_all?0.f:settings.mouse_volume/100.f);
@@ -104,6 +139,10 @@ struct App {
         if(settings.mute_all) sink.stop_preview();
         input.enable(Group::keyboard,settings.keyboard_enabled&&!settings.mute_all);input.enable(Group::mouse,settings.mouse_enabled&&!settings.mute_all);
         input.repeat_policy(settings.repeat_functions,settings.repeat_shortcuts);
+        if(visual_changed){
+            if(panel)panel->refresh_theme();
+            if(editor)editor->refresh_theme();
+        }
         if(timing)configure_repeat();if(panel)panel->sync();if(!force)schedule_save();
     }
     void activate_skin(LoadedSkin next){
@@ -114,7 +153,7 @@ struct App {
     }
     void activate(SoundBank next,const std::filesystem::path& path) {
         activate_skin({std::make_shared<const SoundBank>(std::move(next)),path});
-        settings.skin=path==default_skin_config()?std::filesystem::path{}:path;
+        settings.sound_pack=path==default_skin_config()?std::filesystem::path{}:portable_path(path);
         schedule_save();if(panel)panel->sync();
     }
     void open_editor() {
@@ -131,8 +170,9 @@ struct App {
                 sink.set_preview_volume(settings.mute_all||muted?0.f:volume/100.f);
                 if(muted) sink.stop_preview();
                 schedule_save();
-            },settings.preview_volume,settings.preview_muted,[this]{open_settings();});
+            },settings.preview_volume,settings.preview_muted,[this]{open_settings();},visual_theme);
         editor->show(active_skin.manifest);
+        editor->set_icon(theme_icon?theme_icon:LoadIconW(nullptr,IDI_APPLICATION));
     }
     std::wstring active_skin_name() const {
         if(active_skin.manifest.empty()||active_skin.manifest==default_skin_config())
@@ -143,8 +183,16 @@ struct App {
     void open_settings(){
         if(!panel){
             panel=std::make_unique<SettingsPanel>(settings,[this](const Settings& s){apply(s);},
-                [this]{open_editor();},[this]{activate_skin(initial_skin(Settings{}));settings.skin.clear();schedule_save();},
-                [this]{return active_skin_name();},[this]{request_exit();},[this]{KillTimer(window,settings_timer);persist();});
+                [this]{open_editor();},[this]{if(editor&&!editor->close())return;activate_skin(initial_skin(Settings{}));settings.sound_pack.clear();schedule_save();},
+                [this]{return active_skin_name();},[this]{request_exit();},[this]{KillTimer(window,settings_timer);persist();},visual_theme,
+                [this](const std::filesystem::path& path){
+                    auto pack=SoundBank::native_skin(path);
+                    if(editor){
+                        if(!editor->close())return;
+                        pack=SoundBank::native_skin(path);
+                    }
+                    activate(std::move(pack),path);
+                });
             if(settings_save_failed){
                 std::filesystem::path attempted;
                 try{attempted=settings_path();}catch(const std::exception&){}
@@ -152,6 +200,7 @@ struct App {
             }
         }
         panel->show();
+        panel->set_icon(theme_icon?theme_icon:LoadIconW(nullptr,IDI_APPLICATION));
     }
     void request_exit(){if(!editor||editor->close())DestroyWindow(window);}
     void tray() {
@@ -159,7 +208,7 @@ struct App {
         icon.cbSize = sizeof(icon); icon.hWnd = window; icon.uID = 1;
         icon.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
         icon.uCallbackMessage = tray_message;
-        icon.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
+        icon.hIcon = theme_icon?theme_icon:LoadIconW(nullptr, IDI_APPLICATION);
         lstrcpynW(icon.szTip, L"Keythock", ARRAYSIZE(icon.szTip));
         Shell_NotifyIconW(NIM_ADD, &icon);
     }
@@ -172,7 +221,7 @@ struct App {
         AppendMenuW(menu, MF_STRING | (settings.mouse_enabled ? MF_CHECKED : 0), id_mouse, tr(L"Mouse Sounds"));
         auto presets=[&](UINT base,int current,const wchar_t* title){auto sub=CreatePopupMenu();if(!sub)return;for(int v:{0,10,25,40,60,80,100,150,200})if(v<=settings.volume_limit()){auto text=std::to_wstring(v)+L"%";AppendMenuW(sub,MF_STRING|(current==v?MF_CHECKED:0),base+static_cast<UINT>(v),text.c_str());}AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(sub),title);};
         presets(keyboard_preset,settings.keyboard_volume,tr(L"Keyboard Volume"));presets(mouse_preset,settings.mouse_volume,tr(L"Mouse Volume"));
-        AppendMenuW(menu, MF_STRING, id_editor, tr(L"Skin Editor..."));
+        AppendMenuW(menu, MF_STRING, id_editor, tr(L"Sound Pack Editor..."));
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(menu, MF_STRING, id_exit, tr(L"Exit Keythock"));
         POINT p{}; GetCursorPos(&p); SetForegroundWindow(window);
@@ -254,11 +303,21 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR cmd, int) {
     if (FAILED(com)) { CloseHandle(mutex); return 1; }
     App app;
     try {
-        std::filesystem::create_directories(skins_path());
+        std::filesystem::create_directories(soundpacks_path());
     } catch (const std::exception&) {
         OutputDebugStringW(L"Keythock: could not create the skin folder.\n");
     }
     app.settings=load_settings();
+    try {
+        const auto path=app.settings.visual_skin.empty()||app.settings.visual_skin.is_absolute()
+            ? app.settings.visual_skin : data_path()/app.settings.visual_skin;
+        app.visual_theme=load_visual_theme(path);
+    }
+    catch(const std::exception&) { app.settings.visual_skin.clear(); }
+    if(!app.visual_theme.icon.empty()){
+        app.theme_icon=static_cast<HICON>(LoadImageW(nullptr,app.visual_theme.icon.c_str(),IMAGE_ICON,0,0,LR_LOADFROMFILE|LR_DEFAULTSIZE));
+        if(!app.theme_icon){app.visual_theme=VisualTheme{};app.settings.visual_skin.clear();}
+    }
     load_ui_language(app.settings.language);
     app.active_skin = initial_skin(app.settings);
     app.sink.set_bank(app.active_skin.bank);
@@ -294,6 +353,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR cmd, int) {
             MsgWaitForMultipleObjectsEx(0, nullptr, timeout, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
         }
     }
+    app.panel.reset();
+    app.editor.reset();
+    if(app.theme_icon)DestroyIcon(app.theme_icon);
     CoUninitialize();
     CloseHandle(mutex);
     return result;

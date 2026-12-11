@@ -13,14 +13,14 @@ fs::path data_path(){
     return executable_path().parent_path();
 }
 fs::path settings_path(){ return data_path()/L"settings.json"; }
-fs::path skins_path(){ return data_path()/L"assets"/L"skins"; }
+fs::path soundpacks_path(){ return data_path()/L"assets"/L"soundpacks"; }
 fs::path default_skin_config(){
-    return executable_path().parent_path()/L"assets"/L"skins"/L"default"/L"skin.json";
+    return executable_path().parent_path()/L"assets"/L"soundpacks"/L"default"/L"soundpack.json";
 }
-Settings load_settings(){
+Settings load_settings_from(const fs::path& p){
     Settings s;
     try{
-        auto p=settings_path();if(!fs::is_regular_file(p)||fs::file_size(p)>1024u*1024u)return s;
+        if(!fs::is_regular_file(p)||fs::file_size(p)>1024u*1024u)return s;
         std::ifstream in(p,std::ios::binary);auto j=Json::parse(in);if(j.value("schema_version",0)!=1)return s;
         Settings loaded;
         loaded.keyboard_enabled=j.value("keyboard_enabled",true);loaded.mouse_enabled=j.value("mouse_enabled",true);
@@ -36,9 +36,12 @@ Settings load_settings(){
         loaded.silent_startup=j.value("silent_startup",false);
         loaded.repeat_delay_ms=std::clamp(j.value("repeat_delay_ms",500),100,2000);loaded.repeat_hz=std::clamp(j.value("repeat_hz",30),1,40);
         loaded.language=j.value("language",std::string{});
-        loaded.skin=fs::u8path(j.value("skin",std::string{}));return loaded;
+        loaded.sound_pack=fs::u8path(j.contains("sound_pack") ? j.value("sound_pack",std::string{}) : j.value("skin",std::string{}));
+        loaded.visual_skin=fs::u8path(j.value("visual_skin",std::string{}));
+        return loaded;
     }catch(const std::exception&){return s;}
 }
+Settings load_settings(){try{return load_settings_from(settings_path());}catch(const std::exception&){return Settings{};}}
 void save_settings(const Settings& s){
     const auto p=settings_path(), root=p.parent_path();fs::create_directories(root);
     auto temp=root/(L"settings-"+std::to_wstring(GetCurrentProcessId())+L".tmp");
@@ -49,7 +52,7 @@ void save_settings(const Settings& s){
         {"repeat_enabled",s.repeat_enabled},
         {"exit_on_close",s.exit_on_close},
         {"silent_startup",s.silent_startup},
-        {"oldest_held",s.oldest_held},{"repeat_functions",s.repeat_functions},{"repeat_shortcuts",s.repeat_shortcuts},{"repeat_delay_ms",s.repeat_delay_ms},{"repeat_hz",s.repeat_hz},{"skin",s.skin.u8string()},{"language",s.language}};
+        {"oldest_held",s.oldest_held},{"repeat_functions",s.repeat_functions},{"repeat_shortcuts",s.repeat_shortcuts},{"repeat_delay_ms",s.repeat_delay_ms},{"repeat_hz",s.repeat_hz},{"skin",s.sound_pack.u8string()},{"sound_pack",s.sound_pack.u8string()},{"visual_skin",s.visual_skin.u8string()},{"language",s.language}};
     auto attributes=GetFileAttributesW(temp.c_str());if(attributes!=INVALID_FILE_ATTRIBUTES)throw std::runtime_error("Settings temporary file already exists");
     struct Cleanup{fs::path p;~Cleanup(){std::error_code ec;fs::remove(p,ec);}}cleanup{temp};
     {std::ofstream out(temp,std::ios::binary);out<<j.dump(2)<<'\n';out.close();if(!out)throw std::runtime_error("Cannot write settings");}

@@ -6,7 +6,7 @@ Hayyoth’s keyboard sounded so good in his terminal video that it inspired Keyt
 
 ## Development status
 
-The initial implementation includes physical Raw Input, two independent single-voice audio groups, deterministic hold ownership, XAudio2.8 playback, an offline sound bank, read-only Mechvibes import, a native visual mapping editor, persisted settings, and portable client packaging. Older Windows runtime verification remains in development.
+The initial implementation includes physical Raw Input, independent keyboard and mouse audio with bounded keyboard voices, deterministic hold ownership, XAudio2.8 playback, an offline sound bank, read-only Mechvibes import, a native visual mapping editor, persisted settings, and portable client packaging. Older Windows runtime verification remains in development.
 
 ## Build
 
@@ -20,22 +20,28 @@ ctest --preset win-x64-release --output-on-failure
 
 Builds are offline; the decoder and JSON libraries are included in `third_party/`.
 
-Keythock ships with one Hayyoth keyboard and mouse preset at `assets/skins/default/skin.json`. Its audio files are in the same skin folder. **Open Skin** opens that preset in the editor, and **Use Default Sounds** loads its saved settings. The app falls back to local Mechvibes packs or synthetic clicks if the preset is unavailable.
+Keythock ships with one Hayyoth keyboard and mouse preset at `assets/soundpacks/default/soundpack.json`. Its audio files are in the same sound pack folder. **Open Sound Pack** opens that preset in the editor, and **Use Default Sounds** loads its saved settings. Existing sound packs using `skin.json` and the old `skin` setting remain supported. The app falls back to local Mechvibes packs or synthetic clicks if the preset is unavailable.
 
 For a tested portable client ZIP, run `scripts/build-client.ps1` (pass `-CMake` if needed). It builds, tests the bundled preset and any locally installed Hayyoth fixtures, then creates a timestamped ZIP and SHA256 file under `dist/`.
 
-Single-click or double-click the tray icon to open **Settings**. To edit a skin, click **Skin Editor** in Settings.
+Single-click or double-click the tray icon to open **Settings**. To edit a sound pack, click **Sound Pack Editor** in Settings.
 
 Keythock follows the Windows display language by default. Choose **Language** in Settings to switch languages immediately. The portable ZIP includes the UTF-8 translation files under `assets/locales/` next to the executable. For translation edits, use `en.json` as the key reference. Missing translations fall back to English.
 
-## Make a skin
+## Make a sound pack
 
-1. Click **Skin Editor** in Settings. Choose **New Skin** to create `skin.json` in a dedicated folder under the portable client's `assets/skins` directory.
+1. Click **Sound Pack Editor** in Settings. Choose **New Sound Pack** to create `soundpack.json` in a dedicated folder under the portable client's `assets/soundpacks` directory.
 2. Use **Import Audio** or drag files into the Sound Library. To assign a file directly, drag it onto a key.
 3. Select an audio asset in the Sound Library. Click one key or drag a selection rectangle. Hold Ctrl to add keys to the selection or toggle an individual key.
-4. Choose **Press**, **Release**, or **Repeat Sound**, then click **Apply to Selection**. To use a file as a group default, click the corresponding default button. Green keys have overrides and blue keys are selected. **Reset Selected Keys** clears per-key overrides. **Reset Entire Skin** also resets both groups’ default sounds and repeat settings.
-5. **Save and Apply** validates the manifest before writing it and activates the skin.
+4. Choose **Press**, **Release**, or **Repeat Sound** and paint a sound onto keys. Ctrl-drag selects keys for batch actions. To use a file as a group default, click the corresponding default button. **Reset Selected Keys** clears per-key overrides. **Reset Entire Sound Pack** also resets both groups’ default sounds and repeat settings.
+5. **Save and Apply** validates the manifest before writing it and activates the sound pack.
 
 ## Privacy
 
 Keythock does not record typed text or input history. Physical key identifiers and current held-state are transient, used only to pick and schedule audio. There is no networking or telemetry in the application.
+
+### Appearance themes
+
+Sound packs contain audio and mappings. Appearance themes independently customize the settings window, the sound pack editor and the running window and tray icons. In Settings use **Choose Appearance** to select a theme JSON file or **Default Appearance** to restore the built-in appearance. The included example is `assets/themes/default/theme.json`.
+
+A theme JSON uses schema version 1 and a name. Optional `font`, `background`, `foreground`, `key`, `press`, `release`, `repeat`, `press_brush`, `release_brush` and `repeat_brush` properties select the font and hexadecimal RGB colors. Optional `icon` and `background_image` name ICO and BMP files relative to the theme file. The application rejects linked resources and paths outside the theme folder. Windows Explorer displays the icon embedded in the executable; a theme changes running window and tray icons.

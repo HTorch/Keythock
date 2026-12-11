@@ -22,12 +22,10 @@ constexpr int new_skin=101, open_skin=102, import_audio=103, rescan=104, save_sk
     layout_id=115, list_id=117, press_id=118, release_id=119, repeat_id=120, preview_mute=121, preview_volume=122,
     restore_all=123, randomize=124, test_text=125, test_click=126, test_scroll=127;
 constexpr UINT key_text_flags = DT_CENTER | DT_NOPREFIX;
-constexpr COLORREF layer_color[]{RGB(184,219,252), RGB(180,224,195), RGB(222,202,248)};
-constexpr COLORREF brush_color[]{RGB(128,189,247), RGB(129,202,159), RGB(194,158,235)};
 
-HFONT editor_font(int pixels) {
+HFONT editor_font(int pixels, const std::wstring& font) {
     return CreateFontW(-pixels,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
-        OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");
+        OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,font.c_str());
 }
 std::wstring wide(const std::string& s) {
     if (s.empty()) return {};
@@ -120,7 +118,7 @@ std::filesystem::path choose(HWND owner, const std::filesystem::path& directory,
 
     ComPtr<IShellItem> folder;
     if (FAILED(SHCreateItemFromParsingName(directory.c_str(), nullptr, IID_PPV_ARGS(&folder))) ||
-        FAILED(dialog->SetFolder(folder.Get()))) throw std::runtime_error("Could not open the skin folder");
+        FAILED(dialog->SetFolder(folder.Get()))) throw std::runtime_error("Could not open the sound pack folder");
     if (!create && !audio) {
         const auto bundled = default_skin_config();
         if (bundled.parent_path().parent_path() != directory && std::filesystem::is_regular_file(bundled)) {
@@ -131,9 +129,9 @@ std::filesystem::path choose(HWND owner, const std::filesystem::path& directory,
     }
 
     const auto patterns=audio_file_patterns()+L";*.zip";
-    COMDLG_FILTERSPEC filter{tr(audio?L"Audio Files":L"Skin Files"),audio?patterns.c_str():L"skin.json"};
+    COMDLG_FILTERSPEC filter{tr(audio?L"Audio Files":L"Sound Pack Files"),audio?patterns.c_str():L"soundpack.json;skin.json"};
     dialog->SetFileTypes(1,&filter);
-    if(create){dialog->SetFileName(L"skin.json");dialog->SetDefaultExtension(L"json");}
+    if(create){dialog->SetFileName(L"soundpack.json");dialog->SetDefaultExtension(L"json");}
     DWORD options=0;
     dialog->GetOptions(&options);
     dialog->SetOptions(options|FOS_FORCEFILESYSTEM|FOS_PATHMUSTEXIST|FOS_NOCHANGEDIR|
@@ -241,7 +239,7 @@ void MappingEditor::show(const std::filesystem::path& active_manifest) {
     wc.hCursor=LoadCursorW(nullptr,IDC_ARROW); wc.hbrBackground=reinterpret_cast<HBRUSH>(COLOR_WINDOW+1);
     RegisterClassW(&wc);
     auto dc=GetDC(nullptr);int dpi=GetDeviceCaps(dc,LOGPIXELSX);ReleaseDC(nullptr,dc);RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
-    hwnd_=CreateWindowExW(WS_EX_APPWINDOW,wc.lpszClassName,tr(L"Keythock — Skin Editor"),WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,
+    hwnd_=CreateWindowExW(WS_EX_APPWINDOW,wc.lpszClassName,tr(L"Keythock — Sound Pack Editor"),WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,
         CW_USEDEFAULT,CW_USEDEFAULT,std::min(MulDiv(1150,dpi,96),static_cast<int>(work.right-work.left)),std::min(MulDiv(695,dpi,96),static_cast<int>(work.bottom-work.top)),nullptr,nullptr,wc.hInstance,this);
     if(hwnd_) {
         ShowWindow(hwnd_,SW_SHOWNORMAL);
@@ -273,8 +271,8 @@ void MappingEditor::controls() {
         controls_.push_back({h,{x,y,x+width,y+height},text}); return h;
     };
     auto button=[&](const wchar_t* text,int x,int y,int width,int id){ return child(L"BUTTON",text,BS_PUSHBUTTON,x,y,width,28,id); };
-    button(L"New Skin",12,12,90,new_skin); button(L"Open Skin",108,12,125,open_skin); button(L"Import Audio",239,12,135,import_audio);
-    button(L"Refresh",380,12,115,rescan); button(L"Save and Apply",501,12,190,save_skin); button(L"Undo",697,12,100,undo); button(L"Redo",803,12,105,redo);
+    button(L"New Sound Pack",12,12,150,new_skin); button(L"Open Sound Pack",168,12,150,open_skin); button(L"Import Audio",324,12,135,import_audio);
+    button(L"Refresh",465,12,95,rescan); button(L"Save and Apply",566,12,165,save_skin); button(L"Undo",737,12,90,undo); button(L"Redo",833,12,90,redo);
     random_button_=button(L"Randomize Selected",914,12,206,randomize);
     layout_=child(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL,12,48,110,100,layout_id);
     for(auto s:{L"ANSI",L"ISO",L"JIS"}) SendMessageW(layout_,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(s)); SendMessageW(layout_,CB_SETCURSEL,0,0);
@@ -284,7 +282,7 @@ void MappingEditor::controls() {
     CheckRadioButton(hwnd_,press_id,repeat_id,press_id);
     child(L"BUTTON",L"Apply to Selection",BS_PUSHBUTTON|WS_GROUP,545,48,175,28,apply_sound);
     restore_button_=button(L"Reset Selected Keys",726,48,190,restore_default);
-    restore_all_button_=button(L"Reset Entire Skin",922,48,198,restore_all);
+    restore_all_button_=button(L"Reset Entire Sound Pack",922,48,198,restore_all);
     button(L"Repeat On",12,489,150,repeat_on); button(L"Repeat Off",168,489,150,repeat_off);
     child(L"STATIC",L"Sound Library",SS_LEFT,825,94,290,22,0);
     child(L"STATIC",L"Drop audio files here",SS_LEFT,825,116,290,24,0);
@@ -318,17 +316,27 @@ void MappingEditor::controls() {
 }
 void MappingEditor::refresh_language() {
     if(!hwnd_)return;
-    SetWindowTextW(hwnd_,tr(L"Keythock — Skin Editor"));
+    SetWindowTextW(hwnd_,tr(L"Keythock — Sound Pack Editor"));
     for(const auto& control:controls_)
         if(*control.caption)SetWindowTextW(control.h,tr(control.caption));
     SendMessageW(test_text_,EM_SETCUEBANNER,FALSE,reinterpret_cast<LPARAM>(tr(L"Type here to test keyboard sounds")));
     rebuild_layout();
     refresh_status();
 }
+void MappingEditor::refresh_theme() {
+    if(!hwnd_)return;
+    const auto previous=theme_brush_;
+    theme_brush_=CreateSolidBrush(theme_.background);
+    if(previous)DeleteObject(previous);
+    for(const auto& font:key_fonts_) if(font.second)DeleteObject(font.second);
+    key_fonts_.clear();
+    resize();
+    RedrawWindow(hwnd_,nullptr,nullptr,RDW_INVALIDATE|RDW_ERASE|RDW_ALLCHILDREN);
+}
 void MappingEditor::resize(){
     if(controls_.empty())return;RECT r{};GetClientRect(hwnd_,&r);sx_=r.right/1130.0;sy_=r.bottom/645.0;
     const int pixels=std::max(14,static_cast<int>(17*std::min(sx_,sy_)));
-    auto next=editor_font(pixels);
+    auto next=editor_font(pixels, theme_.font);
     for(auto& c:controls_){MoveWindow(c.h,static_cast<int>(c.rect.left*sx_),static_cast<int>(c.rect.top*sy_),static_cast<int>((c.rect.right-c.rect.left)*sx_),static_cast<int>((c.rect.bottom-c.rect.top)*sy_),TRUE);SendMessageW(c.h,WM_SETFONT,reinterpret_cast<WPARAM>(next),TRUE);}
     if(font_)DeleteObject(font_);
     font_=next;
@@ -387,7 +395,7 @@ void MappingEditor::fit_key_labels() {
         InflateRect(&interior,-2,-2);
         for(int pixels=preferred_pixels;pixels>=6;--pixels){
             auto [font, added]=key_fonts_.try_emplace(pixels,nullptr);
-            if(added) font->second=editor_font(pixels);
+            if(added) font->second=editor_font(pixels, theme_.font);
             if(!font->second) continue;
             SelectObject(dc,font->second);
 
@@ -453,7 +461,7 @@ void MappingEditor::refresh_status() {
     EnableWindow(restore_all_button_,model_.can_restore_all());
     EnableWindow(random_button_,model_.ready()&&!selected_.empty()&&!assets_.empty());
     EnableWindow(preview_button_,!preview_muted_&&preview_volume_>0&&!brush_sound().empty());
-    std::wstring status=model_.ready()?model_.manifest().parent_path().filename().wstring():tr(L"Create or open a skin to get started.");
+    std::wstring status=model_.ready()?model_.manifest().parent_path().filename().wstring():tr(L"Create or open a sound pack to get started.");
     if(model_.dirty()) status+=std::wstring(L"  [")+tr(L"Unsaved")+L"]";
     status+=std::wstring(L"  |  ")+tr(L"Selected")+L": "+std::to_wstring(selected_.size());
     if(!selected_.empty()){
@@ -469,17 +477,18 @@ void MappingEditor::paint() {
     HDC buffer=nullptr;
     const auto paint=BeginBufferedPaint(target,&ps.rcPaint,BPBF_COMPATIBLEBITMAP,nullptr,&buffer);
     const auto dc=paint?buffer:target;
-    FillRect(dc,&ps.rcPaint,GetSysColorBrush(COLOR_WINDOW));
+    FillRect(dc,&ps.rcPaint,theme_brush_?theme_brush_:GetSysColorBrush(COLOR_WINDOW));
+    RECT bounds{};GetClientRect(hwnd_,&bounds);draw_visual_background(dc,bounds,theme_);
     const auto previous_font=SelectObject(dc,font_?font_:GetStockObject(DEFAULT_GUI_FONT));
     SetBkMode(dc,TRANSPARENT);
-    SetTextColor(dc,RGB(30,40,55)); const auto* caption=tr(L"Mouse Buttons and Scroll Wheel"); TextOutW(dc,static_cast<int>(12*sx_),static_cast<int>(350*sy_),caption,lstrlenW(caption));
+    SetTextColor(dc,theme_.foreground); const auto* caption=tr(L"Mouse Buttons and Scroll Wheel"); TextOutW(dc,static_cast<int>(12*sx_),static_cast<int>(350*sy_),caption,lstrlenW(caption));
     const auto* extra=tr(L"Extra Keys (F13-F24)");
     TextOutW(dc,static_cast<int>(12*sx_),static_cast<int>(415*sy_),extra,lstrlenW(extra));
     const int left[]{130,240,368}, right[]{235,363,538};
     for(int layer=0;layer<3;++layer){
         RECT swatch{static_cast<LONG>(left[layer]*sx_),static_cast<LONG>(79*sy_),
             static_cast<LONG>(right[layer]*sx_),static_cast<LONG>((layer==field_index_?85:82)*sy_)};
-        const auto tint=CreateSolidBrush(layer==field_index_?brush_color[layer]:layer_color[layer]);
+        const auto tint=CreateSolidBrush(layer==field_index_?theme_.brushes[layer]:theme_.layers[layer]);
         FillRect(dc,&swatch,tint);
         DeleteObject(tint);
     }
@@ -491,11 +500,11 @@ void MappingEditor::paint() {
         const auto selected=std::any_of(selected_.begin(),selected_.end(),[&](const Target& t){return same(t,tile.target);});
         const auto under_brush=std::any_of(stroke_.begin(),stroke_.end(),[&](const Target& t){return same(t,tile.target);});
         const auto mapped=model_.has_layer(tile.target,layer);
-        auto color=RGB(237,241,246);
+        auto color=theme_.key;
         if((mapped&&!under_brush)||gesture_==Gesture::brush){
             if(under_brush|| (mapped&&!selected_sound.empty()&&model_.value(tile.target,layer)==selected_sound))
-                color=brush_color[field_index_];
-            else if(mapped) color=layer_color[field_index_];
+                color=theme_.brushes[field_index_];
+            else if(mapped) color=theme_.layers[field_index_];
         }
         HBRUSH brush=CreateSolidBrush(color); FillRect(dc,&tile.rect,brush); DeleteObject(brush); FrameRect(dc,&tile.rect,reinterpret_cast<HBRUSH>(GetStockObject(GRAY_BRUSH)));
         if(tile.text_font){
@@ -603,7 +612,7 @@ std::string MappingEditor::selected_file() const {
 }
 std::string MappingEditor::field() const { return field_index_==1?"release":field_index_==2?"repeat_sound":"press"; }
 void MappingEditor::save(){ if(!model_.ready()) return; auto bank=model_.save(); activate_(std::move(bank),model_.manifest()); refresh(); }
-bool MappingEditor::can_discard(){ if(!model_.dirty()) return true; auto answer=MessageBoxW(hwnd_,tr(L"Save changes to the current skin?"),L"Keythock",MB_YESNOCANCEL|MB_ICONQUESTION); if(answer==IDCANCEL) return false; if(answer==IDYES) save(); return true; }
+bool MappingEditor::can_discard(){ if(!model_.dirty()) return true; auto answer=MessageBoxW(hwnd_,tr(L"Save changes to the current sound pack?"),L"Keythock",MB_YESNOCANCEL|MB_ICONQUESTION); if(answer==IDCANCEL) return false; if(answer==IDYES) save(); return true; }
 bool MappingEditor::close(){
     if(!hwnd_) return true;
     try { if(!can_discard()) return false; DestroyWindow(hwnd_); model_=MappingModel{}; return true; }
@@ -613,8 +622,8 @@ void MappingEditor::import(const std::vector<std::filesystem::path>& paths, std:
     if(paths.empty()) return;
     const bool has_audio=std::any_of(paths.begin(),paths.end(),[](const auto& path){return !is_mechvibes_zip(path);});
     if(!model_.ready()&&std::none_of(paths.begin(),paths.end(),is_mechvibes_zip))
-        throw std::runtime_error("Create or open a skin before importing a sound");
-    if(has_audio&&MessageBoxW(hwnd_,tr(paths.size()==1?L"Copy this audio file into the current skin?":L"Copy these audio files into the current skin?"),
+        throw std::runtime_error("Create or open a sound pack before importing a sound");
+    if(has_audio&&MessageBoxW(hwnd_,tr(paths.size()==1?L"Copy this audio file into the current sound pack?":L"Copy these audio files into the current sound pack?"),
         L"Keythock",MB_YESNO|MB_ICONQUESTION)!=IDYES) return;
 
     std::string relative;
@@ -629,12 +638,12 @@ void MappingEditor::import(const std::vector<std::filesystem::path>& paths, std:
             }else if(model_.ready()){
                 relative=model_.import_pack(path,group);
             }else{
-                const auto root=skins_path();
+                const auto root=soundpacks_path();
                 std::filesystem::create_directories(root);
                 const auto directory=make_pack_folder(root,path);
                 try {
                     MappingModel draft;
-                    draft.create(directory/L"skin.json");
+                    draft.create(directory/L"soundpack.json");
                     relative=draft.import_pack(path);
                     model_=std::move(draft);
                 } catch (...) {
@@ -700,9 +709,9 @@ void MappingEditor::preview(){
     preview_(std::move(pcm));
 }
 void MappingEditor::command(int id){
-    if(id==new_skin||id==open_skin){ if(!can_discard())return; auto root=skins_path(); std::filesystem::create_directories(root); auto p=choose(hwnd_,root,id==new_skin,false); if(p.empty())return; if(id==new_skin)model_.create(p);else model_.open(p);selected_.clear(); }
+    if(id==new_skin||id==open_skin){ if(!can_discard())return; auto root=soundpacks_path(); std::filesystem::create_directories(root); auto p=choose(hwnd_,root,id==new_skin,false); if(p.empty())return; if(id==new_skin)model_.create(p);else model_.open(p);selected_.clear(); }
     else if(id==import_audio){
-        const auto root=model_.ready()?model_.manifest().parent_path():skins_path();
+        const auto root=model_.ready()?model_.manifest().parent_path():soundpacks_path();
         std::filesystem::create_directories(root);
         const auto audio_dir=root/L"audio";
         auto p=choose(hwnd_,std::filesystem::is_directory(audio_dir)?audio_dir:root,false,true); if(!p.empty())import({p}); return; }
@@ -758,7 +767,11 @@ LRESULT CALLBACK MappingEditor::test_scroll_proc(HWND window, UINT message, WPAR
 }
 LRESULT MappingEditor::handle(UINT msg,WPARAM w,LPARAM l){
     switch(msg){
-    case WM_CREATE:controls();return 0;
+    case WM_CREATE:controls();refresh_theme();return 0;
+    case WM_CTLCOLORSTATIC:
+    case WM_CTLCOLORBTN:
+        if(theme_brush_){SetTextColor(reinterpret_cast<HDC>(w),theme_.foreground);SetBkColor(reinterpret_cast<HDC>(w),theme_.background);return reinterpret_cast<LRESULT>(theme_brush_);}
+        break;
     case WM_SIZE:if(w!=SIZE_MINIMIZED)resize();return 0;
     case WM_GETMINMAXINFO:{auto* p=reinterpret_cast<MINMAXINFO*>(l);p->ptMinTrackSize={940,535};return 0;}
     case WM_ERASEBKGND:return 1;
@@ -829,6 +842,8 @@ LRESULT MappingEditor::handle(UINT msg,WPARAM w,LPARAM l){
         shortcuts_=nullptr;
         if(font_) DeleteObject(font_);
         font_=nullptr;
+        if(theme_brush_)DeleteObject(theme_brush_);
+        theme_brush_=nullptr;
         for(const auto& font:key_fonts_) if(font.second) DeleteObject(font.second);
         key_fonts_.clear();
         BufferedPaintUnInit();

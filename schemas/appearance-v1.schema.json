@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Keythock appearance theme v1",
+  "type": "object",
+  "required": ["schema_version", "name"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "name": {"type": "string", "minLength": 1, "maxLength": 100},
+    "font": {"type": "string", "minLength": 1, "maxLength": 31},
+    "background": {"$ref": "#/$defs/color"},
+    "foreground": {"$ref": "#/$defs/color"},
+    "key": {"$ref": "#/$defs/color"},
+    "press": {"$ref": "#/$defs/color"},
+    "release": {"$ref": "#/$defs/color"},
+    "repeat": {"$ref": "#/$defs/color"},
+    "press_brush": {"$ref": "#/$defs/color"},
+    "release_brush": {"$ref": "#/$defs/color"},
+    "repeat_brush": {"$ref": "#/$defs/color"},
+    "icon": {"type": "string", "description": "Relative path to an ICO file."},
+    "background_image": {"type": "string", "description": "Relative path to a BMP file."}
+  },
+  "$defs": {"color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}}
+}

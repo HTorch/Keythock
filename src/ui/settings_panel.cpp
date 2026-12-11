@@ -2,6 +2,7 @@
 #include "ui/localization.hpp"
 #include "platform/startup.hpp"
 #include <commctrl.h>
+#include <commdlg.h>
 #include <shellapi.h>
 #include <algorithm>
 #include <cmath>
@@ -12,7 +13,7 @@ namespace {
 constexpr wchar_t settings_title[]=L"Keythock by HTorch · Always free · If you paid, ask for a refund";
 enum{key_volume=201,mouse_volume,enable_key,enable_mouse,autostart,follow_system,delay_ms,repeat_hz,handoff,edit_skin,default_skin,open_assets,repeat_functions,repeat_shortcuts,boost,mute,reset_volume,language_id,active_skin_id,random_volume,repeat_enabled,exit_on_close,silent_startup};
 bool checked(HWND h){return SendMessageW(h,BM_GETCHECK,0,0)==BST_CHECKED;}
-constexpr int project_link=240, retry_save_id=241;
+constexpr int project_link=240, retry_save_id=241, choose_theme_id=242, reset_theme_id=243, choose_pack_id=244;
 constexpr wchar_t save_error_message[]=L"Settings not saved. Check folder permissions, then retry.";
 constexpr wchar_t project_url[]=L"https://github.com/HTorch/Keythock";
 int value(HWND h){return static_cast<int>(SendMessageW(h,TBM_GETPOS,0,0));}
@@ -73,14 +74,17 @@ void SettingsPanel::build(){
     handoff_=add(L"BUTTON",L"Resume Other Held Keys",BS_AUTOCHECKBOX|WS_TABSTOP,20,467,600,28,handoff);
     functions_=add(L"BUTTON",L"Repeat Sounds for Special Keys (Esc, Tab, F1-F12, modifiers)",BS_AUTOCHECKBOX|WS_TABSTOP,20,501,620,28,repeat_functions);
     shortcuts_=add(L"BUTTON",L"Repeat Sounds for Shortcuts (Ctrl / Alt / Win)",BS_AUTOCHECKBOX|WS_TABSTOP,20,534,620,28,repeat_shortcuts);
-    add(L"BUTTON",L"Skin Editor",BS_PUSHBUTTON|WS_TABSTOP,20,577,195,34,edit_skin);add(L"BUTTON",L"Use Default Sounds",BS_PUSHBUTTON|WS_TABSTOP,225,577,195,34,default_skin);add(L"BUTTON",L"Open Skin Folder",BS_PUSHBUTTON|WS_TABSTOP,430,577,210,34,open_assets);
-    skin_=add(L"STATIC",L"",SS_LEFT|SS_ENDELLIPSIS|SS_NOPREFIX|SS_NOTIFY,20,624,620,30,active_skin_id);auto languages=add(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,345,658,295,190,language_id);
+    add(L"BUTTON",L"Sound Pack Editor",BS_PUSHBUTTON|WS_TABSTOP,20,577,195,34,edit_skin);add(L"BUTTON",L"Use Default Sounds",BS_PUSHBUTTON|WS_TABSTOP,225,577,195,34,default_skin);add(L"BUTTON",L"Open Sound Pack Folder",BS_PUSHBUTTON|WS_TABSTOP,430,577,210,34,open_assets);
+    skin_=add(L"STATIC",L"",SS_LEFT|SS_ENDELLIPSIS|SS_NOPREFIX|SS_NOTIFY,20,624,420,30,active_skin_id);add(L"BUTTON",L"Choose Sound Pack",BS_PUSHBUTTON|WS_TABSTOP,445,624,195,30,choose_pack_id);auto languages=add(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,345,658,295,190,language_id);
     add(L"STATIC",L"Language",SS_LEFT,20,661,320,28);
     exit_on_close_=add(L"BUTTON",L"Exit Keythock when closing this window",BS_AUTOCHECKBOX|WS_TABSTOP,20,690,620,28,exit_on_close);
     add(L"BUTTON",project_url,BS_PUSHBUTTON|WS_TABSTOP,20,726,320,25,project_link);
-    save_error_=add(L"STATIC",save_error_message,SS_LEFT,20,754,620,33);
-    save_path_=add(L"EDIT",L"",WS_BORDER|ES_READONLY|ES_AUTOHSCROLL|WS_TABSTOP,20,788,455,30);
-    save_retry_=add(L"BUTTON",L"Retry Save",BS_PUSHBUTTON|WS_TABSTOP,485,788,155,30,retry_save_id);
+    add(L"BUTTON",L"Choose Appearance",BS_PUSHBUTTON|WS_TABSTOP,20,754,190,30,choose_theme_id);
+    add(L"BUTTON",L"Default Appearance",BS_PUSHBUTTON|WS_TABSTOP,220,754,190,30,reset_theme_id);
+    theme_name_=add(L"STATIC",L"",SS_LEFT|SS_ENDELLIPSIS|SS_NOPREFIX,420,754,220,30);
+    save_error_=add(L"STATIC",save_error_message,SS_LEFT,20,792,620,33);
+    save_path_=add(L"EDIT",L"",WS_BORDER|ES_READONLY|ES_AUTOHSCROLL|WS_TABSTOP,20,826,455,30);
+    save_retry_=add(L"BUTTON",L"Retry Save",BS_PUSHBUTTON|WS_TABSTOP,485,826,155,30,retry_save_id);
     int selected=0;
     const auto& options=ui_languages();
     for(std::size_t i=0;i<options.size();++i){
@@ -90,7 +94,7 @@ void SettingsPanel::build(){
     }
     SendMessageW(languages,CB_SETCURSEL,selected,0);
     set_save_error(save_failed_,failed_save_path_);
-    sync();layout();
+    refresh_theme();sync();layout();
 }
 void SettingsPanel::refresh_language(){
     if(!window_)return;
@@ -105,12 +109,28 @@ void SettingsPanel::refresh_language(){
     update_values();
     sync_startup();
 }
-void SettingsPanel::layout(){if(items_.empty())return;RECT r{};GetClientRect(window_,&r);double sx=r.right/660.0,sy=r.bottom/(save_failed_?828.0:766.0);int px=std::max(14,static_cast<int>(17*std::min(sx,sy)));HFONT next=CreateFontW(-px,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");for(auto& i:items_){MoveWindow(i.h,static_cast<int>(i.rect.left*sx),static_cast<int>(i.rect.top*sy),static_cast<int>((i.rect.right-i.rect.left)*sx),static_cast<int>((i.rect.bottom-i.rect.top)*sy),TRUE);SendMessageW(i.h,WM_SETFONT,reinterpret_cast<WPARAM>(next),TRUE);}if(font_)DeleteObject(font_);font_=next;}
+void SettingsPanel::layout(){if(items_.empty())return;RECT r{};GetClientRect(window_,&r);double sx=r.right/660.0,sy=r.bottom/(save_failed_?866.0:804.0);int px=std::max(14,static_cast<int>(17*std::min(sx,sy)));HFONT next=CreateFontW(-px,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,theme_.font.c_str());for(auto& i:items_){MoveWindow(i.h,static_cast<int>(i.rect.left*sx),static_cast<int>(i.rect.top*sy),static_cast<int>((i.rect.right-i.rect.left)*sx),static_cast<int>((i.rect.bottom-i.rect.top)*sy),TRUE);SendMessageW(i.h,WM_SETFONT,reinterpret_cast<WPARAM>(next),TRUE);}if(font_)DeleteObject(font_);font_=next;}
 void SettingsPanel::update_values(){SetWindowTextW(keyboard_value_,(std::to_wstring(settings_.keyboard_volume)+L"%").c_str());SetWindowTextW(mouse_value_,(std::to_wstring(settings_.mouse_volume)+L"%").c_str());SetWindowTextW(delay_value_,(std::to_wstring(settings_.repeat_delay_ms)+L" ms").c_str());SetWindowTextW(hz_value_,(std::to_wstring(settings_.repeat_hz)+L" Hz").c_str());EnableWindow(delay_,!settings_.system_repeat);EnableWindow(hz_,!settings_.system_repeat);
-    auto label=std::wstring(tr(L"Now using:"));
+    auto label=std::wstring(tr(L"Sound pack:"));
     if(label.back()!=L'：') label+=L' ';
     label+=skin_name_();
     SetWindowTextW(skin_,label.c_str());
+    if(theme_name_){
+        auto name=std::wstring(tr(L"Appearance:"))+L" "+theme_.name;
+        SetWindowTextW(theme_name_,name.c_str());
+    }
+}
+void SettingsPanel::refresh_theme(){
+    if(!window_)return;
+    const auto previous=theme_brush_;
+    theme_brush_=CreateSolidBrush(theme_.background);
+    if(previous)DeleteObject(previous);
+    if(theme_name_){
+        auto name=std::wstring(tr(L"Appearance:"))+L" "+theme_.name;
+        SetWindowTextW(theme_name_,name.c_str());
+    }
+    layout();
+    RedrawWindow(window_,nullptr,nullptr,RDW_INVALIDATE|RDW_ERASE|RDW_ALLCHILDREN);
 }
 void SettingsPanel::sync_startup(){
     if(!login_||!startup_status_)return;
@@ -133,11 +153,53 @@ void SettingsPanel::sync(){if(!window_||!keyboard_)return;check(keyboard_enable_
 void SettingsPanel::changed(){auto next=settings_;next.keyboard_enabled=checked(keyboard_enable_);next.mouse_enabled=checked(mouse_enable_);next.sound_boost=checked(boost_);next.mute_all=checked(mute_);next.random_volume=checked(random_volume_);next.repeat_enabled=checked(repeat_enabled_);next.exit_on_close=checked(exit_on_close_);next.silent_startup=checked(silent_startup_);next.system_repeat=checked(system_);next.oldest_held=checked(handoff_);next.repeat_functions=checked(functions_);next.repeat_shortcuts=checked(shortcuts_);next.keyboard_volume=value(keyboard_);next.mouse_volume=value(mouse_);next.clamp_volumes();next.repeat_delay_ms=value(delay_);next.repeat_hz=value(hz_);change_(next);update_values();}
 LRESULT SettingsPanel::handle(UINT m,WPARAM w,LPARAM l){switch(m){
     case WM_CREATE:build();return 0;
+    case WM_ERASEBKGND:
+        if(theme_brush_){RECT rect{};GetClientRect(window_,&rect);FillRect(reinterpret_cast<HDC>(w),&rect,theme_brush_);draw_visual_background(reinterpret_cast<HDC>(w),rect,theme_);return 1;}
+        break;
+    case WM_CTLCOLORSTATIC:
+    case WM_CTLCOLORBTN:
+        if(theme_brush_){SetTextColor(reinterpret_cast<HDC>(w),theme_.foreground);SetBkColor(reinterpret_cast<HDC>(w),theme_.background);return reinterpret_cast<LRESULT>(theme_brush_);}
+        break;
     case WM_SIZE:if(w!=SIZE_MINIMIZED)layout();return 0;
     case WM_ACTIVATE:if(LOWORD(w)!=WA_INACTIVE)sync_startup();break;
     case WM_GETMINMAXINFO:{auto* p=reinterpret_cast<MINMAXINFO*>(l);p->ptMinTrackSize={590,632};return 0;}
     case WM_HSCROLL:changed();return 0;
     case WM_COMMAND:
+        if(LOWORD(w)==choose_pack_id && HIWORD(w)==BN_CLICKED){
+            wchar_t path[32768]{};
+            OPENFILENAMEW file{sizeof(file)};
+            file.hwndOwner=window_;
+            file.lpstrFilter=L"Sound packs (soundpack.json;skin.json)\0soundpack.json;skin.json\0\0";
+            file.lpstrFile=path;
+            file.nMaxFile=ARRAYSIZE(path);
+            const auto initial=soundpacks_path();
+            file.lpstrInitialDir=initial.c_str();
+            file.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
+            if(GetOpenFileNameW(&file)){
+                try { choose_pack_(path); }
+                catch(const std::exception&){MessageBoxW(window_,tr(L"Could not load the sound pack."),L"Keythock",MB_ICONERROR);}
+            }
+            return 0;
+        }
+        if(LOWORD(w)==choose_theme_id && HIWORD(w)==BN_CLICKED){
+            wchar_t path[32768]{};
+            OPENFILENAMEW file{sizeof(file)};
+            file.hwndOwner=window_;
+            file.lpstrFilter=L"Appearance themes (*.json)\0*.json\0\0";
+            file.lpstrFile=path;
+            file.nMaxFile=ARRAYSIZE(path);
+            const auto initial=data_path()/L"assets"/L"themes";
+            file.lpstrInitialDir=initial.c_str();
+            file.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
+            if(GetOpenFileNameW(&file)){
+                try { auto next=settings_;next.visual_skin=path;change_(next);refresh_theme(); }
+                catch(const std::exception&){MessageBoxW(window_,tr(L"Could not load the appearance theme."),L"Keythock",MB_ICONERROR);}
+            }
+            return 0;
+        }
+        if(LOWORD(w)==reset_theme_id && HIWORD(w)==BN_CLICKED){
+            auto next=settings_;next.visual_skin.clear();change_(next);refresh_theme();return 0;
+        }
         if(LOWORD(w)==retry_save_id && HIWORD(w)==BN_CLICKED){retry_save_();return 0;}
         if(LOWORD(w)==project_link && HIWORD(w)==BN_CLICKED){
             ShellExecuteW(window_,L"open",project_url,nullptr,nullptr,SW_SHOWNORMAL);
@@ -155,7 +217,7 @@ LRESULT SettingsPanel::handle(UINT m,WPARAM w,LPARAM l){switch(m){
             }
             return 0;
         }
-        if(HIWORD(w)==BN_CLICKED){switch(LOWORD(w)){case autostart:if(!set_startup(HKEY_CURRENT_USER,executable_path(),checked(login_)))MessageBoxW(window_,tr(L"Could not change the startup setting."),L"Keythock",MB_ICONERROR);sync_startup();break;case reset_volume:{auto next=settings_;next.keyboard_volume=next.mouse_volume=100;change_(next);sync();break;}case edit_skin:editor_();break;case default_skin:reset_();sync();break;case open_assets:{auto p=skins_path();std::filesystem::create_directories(p);ShellExecuteW(window_,L"open",p.c_str(),nullptr,nullptr,SW_SHOWNORMAL);break;}default:changed();break;}}return 0;
+        if(HIWORD(w)==BN_CLICKED){switch(LOWORD(w)){case autostart:if(!set_startup(HKEY_CURRENT_USER,executable_path(),checked(login_)))MessageBoxW(window_,tr(L"Could not change the startup setting."),L"Keythock",MB_ICONERROR);sync_startup();break;case reset_volume:{auto next=settings_;next.keyboard_volume=next.mouse_volume=100;change_(next);sync();break;}case edit_skin:editor_();break;case default_skin:reset_();sync();break;case open_assets:{auto p=soundpacks_path();std::filesystem::create_directories(p);ShellExecuteW(window_,L"open",p.c_str(),nullptr,nullptr,SW_SHOWNORMAL);break;}default:changed();break;}}return 0;
     case WM_SYSCOMMAND:
         if((w&0xfff0)==SC_MINIMIZE){ShowWindow(window_,SW_HIDE);return 0;}
         break;
@@ -163,7 +225,7 @@ LRESULT SettingsPanel::handle(UINT m,WPARAM w,LPARAM l){switch(m){
         if(settings_.exit_on_close)exit_();
         else ShowWindow(window_,SW_HIDE);
         return 0;
-    case WM_NCDESTROY:{auto h=window_;window_=nullptr;save_error_=save_path_=save_retry_=nullptr;if(font_)DeleteObject(font_);font_=nullptr;items_.clear();return DefWindowProcW(h,m,w,l);}
+    case WM_NCDESTROY:{auto h=window_;window_=nullptr;save_error_=save_path_=save_retry_=nullptr;if(font_)DeleteObject(font_);font_=nullptr;if(theme_brush_)DeleteObject(theme_brush_);theme_brush_=nullptr;theme_name_=nullptr;items_.clear();return DefWindowProcW(h,m,w,l);}
     }return DefWindowProcW(window_,m,w,l);
 }
 }

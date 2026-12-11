@@ -86,6 +86,6 @@ std::wstring localized_error(const char* detail) {
     const auto text = utf8_to_wide(detail);
     const auto* translated = tr(text.c_str());
     if (translated != text.c_str()) return translated;
-    return std::wstring(tr(L"Could not complete the skin operation.")) + L"\n\n" + text;
+    return std::wstring(tr(L"Could not complete the sound pack operation.")) + L"\n\n" + text;
 }
 }

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Keythock native skin v1",
+  "title": "Keythock native sound pack v1",
   "type": "object",
   "required": ["schema_version", "id", "name"],
   "properties": {

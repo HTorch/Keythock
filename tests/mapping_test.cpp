@@ -67,6 +67,15 @@ int main() {
         reopened.undo();
         if(reopened.has_layer(selected[0],"press") || reopened.has_layer(selected[0],"repeat_sound") ||
            reopened.value(selected[1],"release")!="tone.wav") return 18;
+        const auto modern_dir=dir/"modern";
+        fs::create_directory(modern_dir);
+        MappingModel modern;
+        modern.create(modern_dir/"soundpack.json");
+        modern.save();
+        MappingModel modern_reopened;
+        modern_reopened.open(modern_dir/"soundpack.json");
+        if(!modern_reopened.ready() || !fs::is_directory(modern_dir/"keyboard") ||
+           !fs::is_directory(modern_dir/"mouse")) return 19;
         std::cout << "Mapping tests passed\n"; return 0;
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 7; }
 }

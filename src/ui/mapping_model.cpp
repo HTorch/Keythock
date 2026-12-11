@@ -26,7 +26,7 @@ bool link(const fs::path& p) {
 #endif
 }
 void valid_root(const fs::path& p) {
-    if (!fs::is_directory(p) || link(p)) throw std::runtime_error("Choose a normal, existing skin directory");
+    if (!fs::is_directory(p) || link(p)) throw std::runtime_error("Choose a normal, existing sound pack directory");
 }
 }
 void MappingModel::initialize(const fs::path& p, Json doc, bool saved) {
@@ -34,14 +34,14 @@ void MappingModel::initialize(const fs::path& p, Json doc, bool saved) {
     undo_.clear(); redo_.clear();
 }
 void MappingModel::open(const fs::path& p) {
-    if (p.filename() != "skin.json") throw std::runtime_error("Only native skin.json files can be edited");
+    if (p.filename() != "soundpack.json" && p.filename() != "skin.json") throw std::runtime_error("Select a soundpack.json or legacy skin.json file");
     valid_root(p.parent_path());
     SoundBank::native_skin(p);
     std::ifstream in(p, std::ios::binary); initialize(p, Json::parse(in), true);
 }
 void MappingModel::create(const fs::path& p) {
     valid_root(p.parent_path());
-    if (p.filename() != "skin.json" || fs::exists(p)) throw std::runtime_error("Select a new skin.json that does not exist");
+    if ((p.filename() != "soundpack.json" && p.filename() != "skin.json") || fs::exists(p)) throw std::runtime_error("Select a new soundpack.json that does not exist");
     for(const auto* category : {"keyboard", "mouse"}) {
         const auto directory = p.parent_path() / category;
         fs::create_directory(directory);
@@ -61,7 +61,7 @@ std::vector<std::string> MappingModel::files() const {
         if (link(it->path())) { it.disable_recursion_pending(); continue; }
         if (it->is_regular_file() && is_audio_file(it->path())) {
             result.push_back(it->path().lexically_relative(root).generic_u8string());
-            if (result.size() > 1024) throw std::runtime_error("Too many audio files in skin");
+            if (result.size() > 1024) throw std::runtime_error("Too many audio files in sound pack");
         }
     }
     std::sort(result.begin(), result.end()); return result;
@@ -109,7 +109,7 @@ void MappingModel::apply(const std::vector<Target>& targets, const std::string& 
     if (!ready() || targets.empty()) return;
     if (field != "press" && field != "release" && field != "repeat_sound") throw std::runtime_error("Unknown binding property");
     auto list = files();
-    if (std::find(list.begin(), list.end(), relative) == list.end()) throw std::runtime_error("Choose a file inside the skin");
+    if (std::find(list.begin(), list.end(), relative) == list.end()) throw std::runtime_error("Choose a file inside the sound pack");
     if (std::all_of(targets.begin(), targets.end(), [&](const Target& t) {
         return !t.id.empty() && has_layer(t, field) && value(t, field) == relative;
     })) return;
@@ -125,7 +125,7 @@ void MappingModel::randomize(const std::vector<Target>& targets, const std::stri
     sounds.erase(std::unique(sounds.begin(), sounds.end()), sounds.end());
     for (const auto& sound : sounds)
         if (!std::binary_search(library.begin(), library.end(), sound))
-            throw std::runtime_error("Choose a file inside the skin");
+            throw std::runtime_error("Choose a file inside the sound pack");
 
     std::mt19937 random(std::random_device{}());
     auto keys = targets;
@@ -220,7 +220,7 @@ std::string MappingModel::value(const Target& t, const std::string& field) const
     auto& e = g->at("default"); return e.contains(field) && e.at(field).is_string() ? e.at(field).get<std::string>() : std::string{};
 }
 SoundBank MappingModel::save() {
-    if (!ready()) throw std::runtime_error("No skin is open");
+    if (!ready()) throw std::runtime_error("No sound pack is open");
     valid_root(manifest_.parent_path());
     if (fs::exists(manifest_) && (!saved_ || link(manifest_))) throw std::runtime_error("Manifest was created externally or is a link");
     if (saved_) { std::ifstream existing(manifest_, std::ios::binary); if (Json::parse(existing) != saved_doc_) throw std::runtime_error("Manifest changed externally; reopen it first"); }

@@ -1,4 +1,6 @@
 {
+  "Sound pack root cannot be a link": "音效包根目录不能是链接。",
+  "Unsupported native sound pack manifest": "不支持的音效包清单。",
   "Could not complete the sound pack operation.": "无法完成音效包操作。",
   "Could not load the appearance theme.": "无法加载外观主题。",
   "Could not load the sound pack.": "无法加载音效包。",

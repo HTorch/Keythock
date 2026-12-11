@@ -18,6 +18,8 @@ struct NamedClip {
 class SoundBank {
 public:
     static SoundBank builtin();
+    static SoundBank native_sound_pack(const std::filesystem::path& manifest);
+    // Retained for existing callers using the original audio-pack terminology.
     static SoundBank native_skin(const std::filesystem::path& manifest);
     // Read-only import. A failure leaves the existing bank unchanged.
     void import_mechvibes(const std::filesystem::path& manifest);

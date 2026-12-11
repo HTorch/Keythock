@@ -30,22 +30,22 @@ std::filesystem::path portable_path(const std::filesystem::path& path) {
     if(relative.empty() || *relative.begin()==L"..")return path;
     return relative;
 }
-struct LoadedSkin {
+struct LoadedSoundPack {
     std::shared_ptr<const SoundBank> bank;
     std::filesystem::path manifest;
 };
-LoadedSkin initial_skin(const Settings& settings) {
+LoadedSoundPack initial_sound_pack(const Settings& settings) {
     if(!settings.sound_pack.empty()){
         try{
             const auto path=settings.sound_pack.is_absolute()?settings.sound_pack:data_path()/settings.sound_pack;
-            return {std::make_shared<const SoundBank>(SoundBank::native_skin(path)),path};
+            return {std::make_shared<const SoundBank>(SoundBank::native_sound_pack(path)),path};
         }
         catch(const std::exception&){OutputDebugStringW(L"Keythock: selected skin unavailable; using fallback.\n");}
     }
     try{
-        const auto preset=default_skin_config();
+        const auto preset=default_sound_pack_config();
         if(std::filesystem::is_regular_file(preset))
-            return {std::make_shared<const SoundBank>(SoundBank::native_skin(preset)),preset};
+            return {std::make_shared<const SoundBank>(SoundBank::native_sound_pack(preset)),preset};
     }catch(const std::exception&){
         OutputDebugStringW(L"Keythock: packaged Hayyoth preset unavailable; using fallback.\n");
     }
@@ -70,7 +70,7 @@ struct App {
     Settings settings;
     VisualTheme visual_theme;
     HICON theme_icon=nullptr;
-    LoadedSkin active_skin;
+    LoadedSoundPack active_sound_pack;
     HWND window = nullptr;
     UINT taskbar_created = 0;
     bool suspended = false;
@@ -145,15 +145,15 @@ struct App {
         }
         if(timing)configure_repeat();if(panel)panel->sync();if(!force)schedule_save();
     }
-    void activate_skin(LoadedSkin next){
+    void activate_sound_pack(LoadedSoundPack next){
         input.reset();
         if(!sink.set_bank(next.bank)) throw std::runtime_error("Could not activate the new skin");
         input.set_bank(next.bank);
-        active_skin=std::move(next);
+        active_sound_pack=std::move(next);
     }
     void activate(SoundBank next,const std::filesystem::path& path) {
-        activate_skin({std::make_shared<const SoundBank>(std::move(next)),path});
-        settings.sound_pack=path==default_skin_config()?std::filesystem::path{}:portable_path(path);
+        activate_sound_pack({std::make_shared<const SoundBank>(std::move(next)),path});
+        settings.sound_pack=path==default_sound_pack_config()?std::filesystem::path{}:portable_path(path);
         schedule_save();if(panel)panel->sync();
     }
     void open_editor() {
@@ -171,25 +171,25 @@ struct App {
                 if(muted) sink.stop_preview();
                 schedule_save();
             },settings.preview_volume,settings.preview_muted,[this]{open_settings();},visual_theme);
-        editor->show(active_skin.manifest);
+        editor->show(active_sound_pack.manifest);
         editor->set_icon(theme_icon?theme_icon:LoadIconW(nullptr,IDI_APPLICATION));
     }
-    std::wstring active_skin_name() const {
-        if(active_skin.manifest.empty()||active_skin.manifest==default_skin_config())
+    std::wstring active_sound_pack_name() const {
+        if(active_sound_pack.manifest.empty()||active_sound_pack.manifest==default_sound_pack_config())
             return tr(L"Built-in Default Sound Pack");
-        auto name=utf8_to_wide(active_skin.bank->name());
-        return name.empty()?active_skin.manifest.parent_path().filename().wstring():name;
+        auto name=utf8_to_wide(active_sound_pack.bank->name());
+        return name.empty()?active_sound_pack.manifest.parent_path().filename().wstring():name;
     }
     void open_settings(){
         if(!panel){
             panel=std::make_unique<SettingsPanel>(settings,[this](const Settings& s){apply(s);},
-                [this]{open_editor();},[this]{if(editor&&!editor->close())return;activate_skin(initial_skin(Settings{}));settings.sound_pack.clear();schedule_save();},
-                [this]{return active_skin_name();},[this]{request_exit();},[this]{KillTimer(window,settings_timer);persist();},visual_theme,
+                [this]{open_editor();},[this]{if(editor&&!editor->close())return;activate_sound_pack(initial_sound_pack(Settings{}));settings.sound_pack.clear();schedule_save();},
+                [this]{return active_sound_pack_name();},[this]{request_exit();},[this]{KillTimer(window,settings_timer);persist();},visual_theme,
                 [this](const std::filesystem::path& path){
-                    auto pack=SoundBank::native_skin(path);
+                    auto pack=SoundBank::native_sound_pack(path);
                     if(editor){
                         if(!editor->close())return;
-                        pack=SoundBank::native_skin(path);
+                        pack=SoundBank::native_sound_pack(path);
                     }
                     activate(std::move(pack),path);
                 });
@@ -319,9 +319,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR cmd, int) {
         if(!app.theme_icon){app.visual_theme=VisualTheme{};app.settings.visual_skin.clear();}
     }
     load_ui_language(app.settings.language);
-    app.active_skin = initial_skin(app.settings);
-    app.sink.set_bank(app.active_skin.bank);
-    app.input.set_bank(app.active_skin.bank);
+    app.active_sound_pack = initial_sound_pack(app.settings);
+    app.sink.set_bank(app.active_sound_pack.bank);
+    app.input.set_bank(app.active_sound_pack.bank);
     WNDCLASSW wc{}; wc.hInstance = instance; wc.lpfnWndProc = proc; wc.lpszClassName = L"Keythock.Main";
     int result = 0;
     HWND window = RegisterClassW(&wc) ? CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Keythock", WS_OVERLAPPED, 0, 0, 0, 0, nullptr, nullptr, instance, &app) : nullptr;

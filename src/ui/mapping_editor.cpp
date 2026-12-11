@@ -120,7 +120,7 @@ std::filesystem::path choose(HWND owner, const std::filesystem::path& directory,
     if (FAILED(SHCreateItemFromParsingName(directory.c_str(), nullptr, IID_PPV_ARGS(&folder))) ||
         FAILED(dialog->SetFolder(folder.Get()))) throw std::runtime_error("Could not open the sound pack folder");
     if (!create && !audio) {
-        const auto bundled = default_skin_config();
+        const auto bundled = default_sound_pack_config();
         if (bundled.parent_path().parent_path() != directory && std::filesystem::is_regular_file(bundled)) {
             ComPtr<IShellItem> place;
             if (SUCCEEDED(SHCreateItemFromParsingName(bundled.parent_path().c_str(), nullptr, IID_PPV_ARGS(&place))))
@@ -431,7 +431,7 @@ void MappingEditor::refresh() {
             return reinterpret_cast<HTREEITEM>(SendMessageW(list_,TVM_INSERTITEMW,0,reinterpret_cast<LPARAM>(&entry)));
         };
         const auto manifest=model_.manifest();
-        auto root=insert(TVI_ROOT,manifest==default_skin_config()?L"Default":manifest.parent_path().filename().wstring(),0);
+        auto root=insert(TVI_ROOT,manifest==default_sound_pack_config()?L"Default":manifest.parent_path().filename().wstring(),0);
         std::map<std::string,HTREEITEM> folders;
         folders.emplace("keyboard",insert(root,L"Keyboard",-1));
         folders.emplace("mouse",insert(root,L"Mouse",-2));

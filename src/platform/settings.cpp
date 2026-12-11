@@ -14,7 +14,7 @@ fs::path data_path(){
 }
 fs::path settings_path(){ return data_path()/L"settings.json"; }
 fs::path soundpacks_path(){ return data_path()/L"assets"/L"soundpacks"; }
-fs::path default_skin_config(){
+fs::path default_sound_pack_config(){
     return executable_path().parent_path()/L"assets"/L"soundpacks"/L"default"/L"soundpack.json";
 }
 Settings load_settings_from(const fs::path& p){

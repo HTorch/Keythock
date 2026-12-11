@@ -1,4 +1,6 @@
 {
+  "Sound pack root cannot be a link": "音效包根目錄不能是連結。",
+  "Unsupported native sound pack manifest": "不支援的音效包資訊清單。",
   "Could not complete the sound pack operation.": "無法完成音效包操作。",
   "Could not load the appearance theme.": "無法載入外觀主題。",
   "Could not load the sound pack.": "無法載入音效包。",

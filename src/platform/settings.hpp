@@ -23,7 +23,7 @@ std::filesystem::path executable_path();
 std::filesystem::path data_path();
 std::filesystem::path settings_path();
 std::filesystem::path soundpacks_path();
-std::filesystem::path default_skin_config();
+std::filesystem::path default_sound_pack_config();
 Settings load_settings();
 Settings load_settings_from(const std::filesystem::path& path);
 void save_settings(const Settings&);

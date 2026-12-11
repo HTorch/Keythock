@@ -36,7 +36,7 @@ void MappingModel::initialize(const fs::path& p, Json doc, bool saved) {
 void MappingModel::open(const fs::path& p) {
     if (p.filename() != "soundpack.json" && p.filename() != "skin.json") throw std::runtime_error("Select a soundpack.json or legacy skin.json file");
     valid_root(p.parent_path());
-    SoundBank::native_skin(p);
+    SoundBank::native_sound_pack(p);
     std::ifstream in(p, std::ios::binary); initialize(p, Json::parse(in), true);
 }
 void MappingModel::create(const fs::path& p) {
@@ -228,7 +228,7 @@ SoundBank MappingModel::save() {
     if (fs::exists(temp)) throw std::runtime_error("Temporary manifest already exists");
     struct Cleanup { fs::path p; ~Cleanup() { std::error_code ec; fs::remove(p, ec); } } cleanup{temp};
     { std::ofstream out(temp, std::ios::binary); out << doc_.dump(2) << '\n'; if (!out) throw std::runtime_error("Cannot write manifest"); }
-    auto bank = SoundBank::native_skin(temp); // Validate before replacing the original.
+    auto bank = SoundBank::native_sound_pack(temp); // Validate before replacing the original.
 #ifdef _WIN32
     if (!MoveFileExW(temp.c_str(), manifest_.c_str(), MOVEFILE_WRITE_THROUGH | (saved_ ? MOVEFILE_REPLACE_EXISTING : 0))) throw std::runtime_error("Cannot replace manifest");
 #else

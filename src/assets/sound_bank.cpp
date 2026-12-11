@@ -60,7 +60,7 @@ PCM click(bool mouse) {
 class BankLoader {
 public:
     BankLoader(SoundBank& b, fs::path root) : bank(b), root_(std::move(root)) {
-        if (is_link(root_)) throw std::runtime_error("Skin root cannot be a link");
+        if (is_link(root_)) throw std::runtime_error("Sound pack root cannot be a link");
     }
     std::string clip(const std::string& path, double start = 0, double end = -1) {
         auto p = safe_file(root_, path);
@@ -95,7 +95,7 @@ public:
         return base;
     }
     void native(const Json& j) {
-        if (j.at("schema_version") != 1 || !j.at("name").is_string() || !j.at("id").is_string()) throw std::runtime_error("Unsupported native skin manifest");
+        if (j.at("schema_version") != 1 || !j.at("name").is_string() || !j.at("id").is_string()) throw std::runtime_error("Unsupported native sound pack manifest");
         bank.name_ = j.at("name").get<std::string>();
         for (auto g : {Group::keyboard, Group::mouse}) {
             auto name = g == Group::keyboard ? "keyboard" : "mouse";
@@ -193,6 +193,9 @@ SoundBank SoundBank::builtin() {
     return bank;
 }
 SoundBank SoundBank::native_skin(const fs::path& manifest) {
+    return native_sound_pack(manifest);
+}
+SoundBank SoundBank::native_sound_pack(const fs::path& manifest) {
     auto b = builtin(); BankLoader loader(b, manifest.parent_path()); loader.native(read_json(manifest)); return b;
 }
 void SoundBank::import_mechvibes(const fs::path& manifest) {

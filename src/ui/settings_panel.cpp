@@ -1,10 +1,12 @@
 #include "ui/settings_panel.hpp"
 #include "ui/localization.hpp"
+#include "ui/dpi.hpp"
 #include "platform/startup.hpp"
 #include <commctrl.h>
 #include <commdlg.h>
 #include <shellapi.h>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <string>
 
@@ -23,10 +25,14 @@ void SettingsPanel::show(){
     if(window_){sync();ShowWindow(window_,IsIconic(window_)?SW_RESTORE:SW_SHOW);SetForegroundWindow(window_);return;}
     INITCOMMONCONTROLSEX cc{sizeof(cc),ICC_BAR_CLASSES};InitCommonControlsEx(&cc);
     WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpfnWndProc=proc;wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.hbrBackground=reinterpret_cast<HBRUSH>(COLOR_WINDOW+1);wc.lpszClassName=L"Keythock.Settings";RegisterClassW(&wc);
-    auto dc=GetDC(nullptr);int dpi=GetDeviceCaps(dc,LOGPIXELSX);ReleaseDC(nullptr,dc);RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
     // A visible, unowned window has its own entry in the Windows task switcher.
-    window_=CreateWindowExW(WS_EX_APPWINDOW,wc.lpszClassName,tr(settings_title),WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,std::min(MulDiv(680,dpi,96),static_cast<int>(work.right-work.left)),std::min(MulDiv(824,dpi,96),static_cast<int>(work.bottom-work.top)),nullptr,nullptr,wc.hInstance,this);
-    if(window_){ShowWindow(window_,SW_SHOWNORMAL);SetForegroundWindow(window_);UpdateWindow(window_);}
+    window_=CreateWindowExW(WS_EX_APPWINDOW,wc.lpszClassName,tr(settings_title),WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,680,824,nullptr,nullptr,wc.hInstance,this);
+    if(window_){
+        set_initial_size(window_,680,824);
+        ShowWindow(window_,SW_SHOWNORMAL);
+        SetForegroundWindow(window_);
+        UpdateWindow(window_);
+    }
 }
 LRESULT CALLBACK SettingsPanel::proc(HWND h,UINT m,WPARAM w,LPARAM l){
     auto* p=reinterpret_cast<SettingsPanel*>(GetWindowLongPtrW(h,GWLP_USERDATA));if(m==WM_NCCREATE){p=static_cast<SettingsPanel*>(reinterpret_cast<CREATESTRUCTW*>(l)->lpCreateParams);p->window_=h;SetWindowLongPtrW(h,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(p));}
@@ -65,23 +71,23 @@ void SettingsPanel::build(){
     mouse_=slider(20,152,mouse_volume,0,100);mouse_value_=add(L"STATIC",L"",SS_LEFT,410,158,95,28);
     random_volume_=add(L"BUTTON",L"Random Volume (50–100% of set volume)",BS_AUTOCHECKBOX|WS_TABSTOP,20,196,620,28,random_volume);
     login_=add(L"BUTTON",L"Run at Startup",BS_AUTOCHECKBOX|WS_TABSTOP,20,225,575,28,autostart);
-    startup_status_=add(L"STATIC",L"",SS_LEFT|SS_NOPREFIX,37,251,603,22);
-    silent_startup_=add(L"BUTTON",L"Start silently next time",BS_AUTOCHECKBOX|WS_TABSTOP,20,271,620,28,silent_startup);
+    startup_status_=add(L"STATIC",L"",SS_LEFT|SS_NOPREFIX,37,254,603,20);
+    silent_startup_=add(L"BUTTON",L"Start silently next time",BS_AUTOCHECKBOX|WS_TABSTOP,20,276,620,28,silent_startup);
     repeat_enabled_=add(L"BUTTON",L"Repeat sounds while holding keys",BS_AUTOCHECKBOX|WS_TABSTOP,20,307,620,28,repeat_enabled);
     system_=add(L"BUTTON",L"Use Windows Repeat Settings",BS_AUTOCHECKBOX|WS_TABSTOP,20,346,580,28,follow_system);
-    add(L"STATIC",L"Repeat Delay",SS_LEFT,20,386,170,26);delay_=slider(175,375,delay_ms,100,2000);delay_value_=add(L"STATIC",L"",SS_LEFT,560,386,90,26);
-    add(L"STATIC",L"Repeat Rate",SS_LEFT,20,429,170,26);hz_=slider(175,418,repeat_hz,1,40);hz_value_=add(L"STATIC",L"",SS_LEFT,560,429,90,26);
+    add(L"STATIC",L"Repeat Delay",SS_LEFT,20,386,150,26);delay_=slider(175,375,delay_ms,100,2000);delay_value_=add(L"STATIC",L"",SS_LEFT,560,386,90,26);
+    add(L"STATIC",L"Repeat Rate",SS_LEFT,20,429,150,26);hz_=slider(175,418,repeat_hz,1,40);hz_value_=add(L"STATIC",L"",SS_LEFT,560,429,90,26);
     handoff_=add(L"BUTTON",L"Resume Other Held Keys",BS_AUTOCHECKBOX|WS_TABSTOP,20,467,600,28,handoff);
     functions_=add(L"BUTTON",L"Repeat Sounds for Special Keys (Esc, Tab, F1-F12, modifiers)",BS_AUTOCHECKBOX|WS_TABSTOP,20,501,620,28,repeat_functions);
     shortcuts_=add(L"BUTTON",L"Repeat Sounds for Shortcuts (Ctrl / Alt / Win)",BS_AUTOCHECKBOX|WS_TABSTOP,20,534,620,28,repeat_shortcuts);
     add(L"BUTTON",L"Sound Pack Editor",BS_PUSHBUTTON|WS_TABSTOP,20,577,195,34,edit_skin);add(L"BUTTON",L"Use Default Sounds",BS_PUSHBUTTON|WS_TABSTOP,225,577,195,34,default_skin);add(L"BUTTON",L"Open Sound Pack Folder",BS_PUSHBUTTON|WS_TABSTOP,430,577,210,34,open_assets);
-    skin_=add(L"STATIC",L"",SS_LEFT|SS_ENDELLIPSIS|SS_NOPREFIX|SS_NOTIFY,20,624,420,30,active_skin_id);add(L"BUTTON",L"Choose Sound Pack",BS_PUSHBUTTON|WS_TABSTOP,445,624,195,30,choose_pack_id);auto languages=add(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,345,658,295,190,language_id);
+    skin_=add(L"STATIC",L"",SS_LEFT|SS_ENDELLIPSIS|SS_NOPREFIX|SS_NOTIFY,20,624,398,30,active_skin_id);add(L"BUTTON",L"Choose Sound Pack",BS_PUSHBUTTON|WS_TABSTOP,427,624,213,30,choose_pack_id);auto languages=add(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,345,657,295,240,language_id);
     add(L"STATIC",L"Language",SS_LEFT,20,661,320,28);
-    exit_on_close_=add(L"BUTTON",L"Exit Keythock when closing this window",BS_AUTOCHECKBOX|WS_TABSTOP,20,690,620,28,exit_on_close);
-    add(L"BUTTON",project_url,BS_PUSHBUTTON|WS_TABSTOP,20,726,320,25,project_link);
+    exit_on_close_=add(L"BUTTON",L"Exit Keythock when closing this window",BS_AUTOCHECKBOX|WS_TABSTOP,20,693,620,29,exit_on_close);
+    add(L"BUTTON",project_url,BS_PUSHBUTTON|WS_TABSTOP,20,723,320,29,project_link);
     add(L"BUTTON",L"Choose Appearance",BS_PUSHBUTTON|WS_TABSTOP,20,754,190,30,choose_theme_id);
-    add(L"BUTTON",L"Default Appearance",BS_PUSHBUTTON|WS_TABSTOP,220,754,190,30,reset_theme_id);
-    theme_name_=add(L"STATIC",L"",SS_LEFT|SS_ENDELLIPSIS|SS_NOPREFIX,420,754,220,30);
+    add(L"BUTTON",L"Default Appearance",BS_PUSHBUTTON|WS_TABSTOP,220,754,220,30,reset_theme_id);
+    theme_name_=add(L"STATIC",L"",SS_LEFT|SS_ENDELLIPSIS|SS_NOPREFIX,450,754,190,30);
     save_error_=add(L"STATIC",save_error_message,SS_LEFT,20,792,620,33);
     save_path_=add(L"EDIT",L"",WS_BORDER|ES_READONLY|ES_AUTOHSCROLL|WS_TABSTOP,20,826,455,30);
     save_retry_=add(L"BUTTON",L"Retry Save",BS_PUSHBUTTON|WS_TABSTOP,485,826,155,30,retry_save_id);
@@ -108,8 +114,72 @@ void SettingsPanel::refresh_language(){
     SendMessageW(languages,CB_SETCURSEL,selected,0);
     update_values();
     sync_startup();
+    layout();
 }
-void SettingsPanel::layout(){if(items_.empty())return;RECT r{};GetClientRect(window_,&r);double sx=r.right/660.0,sy=r.bottom/(save_failed_?866.0:804.0);int px=std::max(14,static_cast<int>(17*std::min(sx,sy)));HFONT next=CreateFontW(-px,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,theme_.font.c_str());for(auto& i:items_){MoveWindow(i.h,static_cast<int>(i.rect.left*sx),static_cast<int>(i.rect.top*sy),static_cast<int>((i.rect.right-i.rect.left)*sx),static_cast<int>((i.rect.bottom-i.rect.top)*sy),TRUE);SendMessageW(i.h,WM_SETFONT,reinterpret_cast<WPARAM>(next),TRUE);}if(font_)DeleteObject(font_);font_=next;}
+void SettingsPanel::layout(){
+    if(items_.empty())return;
+    RECT r{};GetClientRect(window_,&r);
+    const double sx=r.right/660.0,sy=r.bottom/(save_failed_?866.0:804.0);
+    const int px=std::max(14,static_cast<int>(17*std::min(sx,sy)));
+    HFONT next=CreateFontW(-px,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
+        OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,theme_.font.c_str());
+
+    // Preserve the original grid when labels fit. Otherwise share spare row
+    // width between localized buttons, without reducing the user's font size.
+    struct Slot { int id, base, x=0, width=0; };
+    using Row=std::array<Slot,3>;
+    Row audio{{{mute,150},{boost,240},{reset_volume,190}}};
+    Row sounds{{{edit_skin,195},{default_skin,195},{open_assets,210}}};
+    const auto dc=theme_.custom_controls && next ? GetDC(window_) : nullptr;
+    if(dc){
+        const auto old=SelectObject(dc,next);
+        const int dpi=window_dpi(window_);
+        auto fit=[&](Row& target){
+            Row row=target; // Do not publish a partial row if a label cannot be measured.
+            const int span=static_cast<int>(620*sx);
+            int spare=span;
+            bool needs_room=false;
+            for(auto& slot:row){
+                const auto control=GetDlgItem(window_,slot.id);
+                wchar_t label[512]{};
+                const int length=GetWindowTextW(control,label,ARRAYSIZE(label));
+                if(length<=0 || length>=static_cast<int>(ARRAYSIZE(label))-1)return;
+                RECT extent{};
+                if(!DrawTextW(dc,label,length,&extent,DT_CALCRECT|DT_SINGLELINE|DT_NOPREFIX))return;
+                const bool check=slot.id==mute || slot.id==boost;
+                const int pad=check ? 2+MulDiv(16,dpi,96)+MulDiv(4,dpi,96) : 2*MulDiv(4,dpi,96);
+                slot.width=extent.right+pad;
+                needs_room|=slot.width>static_cast<int>(slot.base*sx);
+                spare-=slot.width;
+            }
+            if(!needs_room || spare<6)return; // Keep ellipsis as the fallback for oversized DIY fonts.
+            const int gap=std::min(static_cast<int>(8*sx),spare/3);
+            spare-=2*gap;
+            int x=static_cast<int>(20*sx);
+            for(int i=0;i<3;++i){
+                auto& slot=row[i];
+                slot.x=x;
+                slot.width+=spare/3+(i<spare%3 ? 1 : 0);
+                x+=slot.width+gap;
+            }
+            target=row;
+        };
+        fit(audio);fit(sounds);
+        SelectObject(dc,old);
+        ReleaseDC(window_,dc);
+    }
+    for(auto& i:items_){
+        int x=static_cast<int>(i.rect.left*sx),width=static_cast<int>((i.rect.right-i.rect.left)*sx);
+        const int id=GetDlgCtrlID(i.h);
+        for(const auto row:{&audio,&sounds})
+            for(const auto& slot:*row)
+                if(id==slot.id && slot.width){x=slot.x;width=slot.width;}
+        MoveWindow(i.h,x,static_cast<int>(i.rect.top*sy),width,static_cast<int>((i.rect.bottom-i.rect.top)*sy),TRUE);
+        SendMessageW(i.h,WM_SETFONT,reinterpret_cast<WPARAM>(next),TRUE);
+    }
+    if(font_)DeleteObject(font_);
+    font_=next;
+}
 void SettingsPanel::update_values(){SetWindowTextW(keyboard_value_,(std::to_wstring(settings_.keyboard_volume)+L"%").c_str());SetWindowTextW(mouse_value_,(std::to_wstring(settings_.mouse_volume)+L"%").c_str());SetWindowTextW(delay_value_,(std::to_wstring(settings_.repeat_delay_ms)+L" ms").c_str());SetWindowTextW(hz_value_,(std::to_wstring(settings_.repeat_hz)+L" Hz").c_str());EnableWindow(delay_,!settings_.system_repeat);EnableWindow(hz_,!settings_.system_repeat);
     auto label=std::wstring(tr(L"Sound pack:"));
     if(label.back()!=L'：') label+=L' ';
@@ -122,15 +192,12 @@ void SettingsPanel::update_values(){SetWindowTextW(keyboard_value_,(std::to_wstr
 }
 void SettingsPanel::refresh_theme(){
     if(!window_)return;
-    const auto previous=theme_brush_;
-    theme_brush_=CreateSolidBrush(theme_.background);
-    if(previous)DeleteObject(previous);
     if(theme_name_){
         auto name=std::wstring(tr(L"Appearance:"))+L" "+theme_.name;
         SetWindowTextW(theme_name_,name.c_str());
     }
     layout();
-    RedrawWindow(window_,nullptr,nullptr,RDW_INVALIDATE|RDW_ERASE|RDW_ALLCHILDREN);
+    colors_.apply(window_,theme_);
 }
 void SettingsPanel::sync_startup(){
     if(!login_||!startup_status_)return;
@@ -154,15 +221,23 @@ void SettingsPanel::changed(){auto next=settings_;next.keyboard_enabled=checked(
 LRESULT SettingsPanel::handle(UINT m,WPARAM w,LPARAM l){switch(m){
     case WM_CREATE:build();return 0;
     case WM_ERASEBKGND:
-        if(theme_brush_){RECT rect{};GetClientRect(window_,&rect);FillRect(reinterpret_cast<HDC>(w),&rect,theme_brush_);draw_visual_background(reinterpret_cast<HDC>(w),rect,theme_);return 1;}
+        if(colors_.background()){RECT rect{};GetClientRect(window_,&rect);FillRect(reinterpret_cast<HDC>(w),&rect,colors_.background());draw_visual_background(reinterpret_cast<HDC>(w),rect,theme_);return 1;}
         break;
+    case WM_CTLCOLOREDIT:
+    case WM_CTLCOLORLISTBOX:
     case WM_CTLCOLORSTATIC:
     case WM_CTLCOLORBTN:
-        if(theme_brush_){SetTextColor(reinterpret_cast<HDC>(w),theme_.foreground);SetBkColor(reinterpret_cast<HDC>(w),theme_.background);return reinterpret_cast<LRESULT>(theme_brush_);}
+        if (auto brush = colors_.color(m, reinterpret_cast<HDC>(w), reinterpret_cast<HWND>(l), theme_))
+            return reinterpret_cast<LRESULT>(brush);
         break;
     case WM_SIZE:if(w!=SIZE_MINIMIZED)layout();return 0;
     case WM_ACTIVATE:if(LOWORD(w)!=WA_INACTIVE)sync_startup();break;
-    case WM_GETMINMAXINFO:{auto* p=reinterpret_cast<MINMAXINFO*>(l);p->ptMinTrackSize={590,632};return 0;}
+    case dpi_changed:
+        apply_dpi_bounds(window_, *reinterpret_cast<const RECT*>(l));
+        return 0;
+    case WM_GETMINMAXINFO:
+        set_minimum_size(window_, *reinterpret_cast<MINMAXINFO*>(l), 590, 632);
+        return 0;
     case WM_HSCROLL:changed();return 0;
     case WM_COMMAND:
         if(LOWORD(w)==choose_pack_id && HIWORD(w)==BN_CLICKED){
@@ -192,13 +267,13 @@ LRESULT SettingsPanel::handle(UINT m,WPARAM w,LPARAM l){switch(m){
             file.lpstrInitialDir=initial.c_str();
             file.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
             if(GetOpenFileNameW(&file)){
-                try { auto next=settings_;next.visual_skin=path;change_(next);refresh_theme(); }
+                try { auto next=settings_;next.visual_skin=path;change_(next); }
                 catch(const std::exception&){MessageBoxW(window_,tr(L"Could not load the appearance theme."),L"Keythock",MB_ICONERROR);}
             }
             return 0;
         }
         if(LOWORD(w)==reset_theme_id && HIWORD(w)==BN_CLICKED){
-            auto next=settings_;next.visual_skin.clear();change_(next);refresh_theme();return 0;
+            auto next=settings_;next.visual_skin.clear();change_(next);return 0;
         }
         if(LOWORD(w)==retry_save_id && HIWORD(w)==BN_CLICKED){retry_save_();return 0;}
         if(LOWORD(w)==project_link && HIWORD(w)==BN_CLICKED){
@@ -225,7 +300,7 @@ LRESULT SettingsPanel::handle(UINT m,WPARAM w,LPARAM l){switch(m){
         if(settings_.exit_on_close)exit_();
         else ShowWindow(window_,SW_HIDE);
         return 0;
-    case WM_NCDESTROY:{auto h=window_;window_=nullptr;save_error_=save_path_=save_retry_=nullptr;if(font_)DeleteObject(font_);font_=nullptr;if(theme_brush_)DeleteObject(theme_brush_);theme_brush_=nullptr;theme_name_=nullptr;items_.clear();return DefWindowProcW(h,m,w,l);}
+    case WM_NCDESTROY:{auto h=window_;window_=nullptr;save_error_=save_path_=save_retry_=nullptr;if(font_)DeleteObject(font_);font_=nullptr;theme_name_=nullptr;items_.clear();return DefWindowProcW(h,m,w,l);}
     }return DefWindowProcW(window_,m,w,l);
 }
 }

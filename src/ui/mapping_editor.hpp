@@ -6,7 +6,7 @@
 #include <map>
 #include <optional>
 #include "ui/mapping_model.hpp"
-#include "ui/visual_theme.hpp"
+#include "ui/themed_controls.hpp"
 
 namespace keythock {
 struct InputSoundScope;
@@ -37,13 +37,13 @@ private:
     HWND hwnd_ = nullptr, list_ = nullptr, layout_ = nullptr, tooltip_ = nullptr, status_ = nullptr;
     HWND preview_slider_ = nullptr, preview_value_ = nullptr, preview_button_ = nullptr, restore_button_ = nullptr;
     HWND restore_all_button_ = nullptr;
-    HWND random_button_ = nullptr;
+    HWND random_button_ = nullptr, random_dialog_ = nullptr;
     HWND test_text_ = nullptr, test_click_ = nullptr, test_scroll_ = nullptr;
     HACCEL shortcuts_ = nullptr;
     struct Control { HWND h; RECT rect; const wchar_t* caption; };
     std::vector<Control> controls_;
     HFONT font_=nullptr;
-    HBRUSH theme_brush_=nullptr;
+    ControlColors colors_;
     std::map<int, HFONT> key_fonts_;
     double sx_=1,sy_=1;
     MappingModel model_;

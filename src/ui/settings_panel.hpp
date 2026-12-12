@@ -3,7 +3,7 @@
 #include <functional>
 #include <vector>
 #include "platform/settings.hpp"
-#include "ui/visual_theme.hpp"
+#include "ui/themed_controls.hpp"
 
 namespace keythock {
 class SettingsPanel {
@@ -33,7 +33,7 @@ private:
     bool save_failed_=false;
     std::filesystem::path failed_save_path_;
     HFONT font_=nullptr;
-    HBRUSH theme_brush_=nullptr;
+    ControlColors colors_;
     HWND theme_name_=nullptr;
     struct Item {HWND h;RECT rect;const wchar_t* caption;};std::vector<Item> items_;
     Settings& settings_;Change change_;std::function<void()> editor_,reset_;

@@ -8,6 +8,10 @@
 namespace keythock {
 namespace fs = std::filesystem;
 namespace {
+COLORREF blend(COLORREF base, COLORREF ink, unsigned percent) {
+    const auto mix=[&](unsigned a,unsigned b){return (a*(100-percent)+b*percent)/100;};
+    return RGB(mix(GetRValue(base),GetRValue(ink)),mix(GetGValue(base),GetGValue(ink)),mix(GetBValue(base),GetBValue(ink)));
+}
 COLORREF color(const nlohmann::json& data, const char* name, COLORREF fallback) {
     if (!data.contains(name)) return fallback;
     const auto value = data.at(name).get<std::string>();
@@ -87,12 +91,21 @@ VisualTheme load_visual_theme(const fs::path& manifest) {
     theme.background = color(json, "background", theme.background);
     theme.foreground = color(json, "foreground", theme.foreground);
     theme.key = color(json, "key", theme.key);
+    theme.custom_controls = true;
+    theme.control_background = color(json,"control_background",blend(theme.background,theme.foreground,10));
+    theme.control_foreground = color(json,"control_foreground",theme.foreground);
+    theme.control_border = color(json,"control_border",blend(theme.background,theme.foreground,50));
+    theme.control_hover = color(json,"control_hover",blend(theme.background,theme.foreground,20));
+    theme.control_active = color(json,"control_active",blend(theme.background,theme.foreground,30));
+    theme.control_disabled = color(json,"control_disabled",blend(theme.background,theme.foreground,45));
     const char* layer_names[]{"press","release","repeat"};
     const char* brush_names[]{"press_brush","release_brush","repeat_brush"};
     for(std::size_t i=0;i<theme.layers.size();++i){
         theme.layers[i]=color(json,layer_names[i],theme.layers[i]);
         theme.brushes[i]=color(json,brush_names[i],theme.brushes[i]);
     }
+    theme.selection = color(json,"selection",theme.brushes[0]);
+    theme.selection_foreground = color(json,"selection_foreground",theme.control_foreground);
     theme.icon = local_resource(manifest, json.value("icon", std::string{}),L".ico");
     const auto background=local_resource(manifest,json.value("background_image",std::string{}),L".bmp");
     if(!background.empty()){

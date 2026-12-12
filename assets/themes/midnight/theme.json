@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "name": "Midnight",
+  "font": "Segoe UI",
+  "background": "#12202f",
+  "foreground": "#edf2fe",
+  "key": "#314352",
+  "control_background": "#203040",
+  "control_foreground": "#f8f8f8",
+  "control_border": "#668ca9",
+  "control_active": "#477998",
+  "control_hover": "#375772",
+  "control_disabled": "#92a5b5",
+  "selection": "#4edbba",
+  "selection_foreground": "#0c2233",
+  "press": "#264765",
+  "release": "#215051",
+  "repeat": "#4c3555",
+  "press_brush": "#175d95",
+  "release_brush": "#116861",
+  "repeat_brush": "#774a98"
+}

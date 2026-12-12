@@ -225,8 +225,7 @@ struct App {
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(menu, MF_STRING, id_exit, tr(L"Exit Keythock"));
         POINT p{}; GetCursorPos(&p); SetForegroundWindow(window);
-        auto selected = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, 0, window, nullptr);
-        DestroyMenu(menu);
+        const auto selected = track_tray_menu(window, menu, p, visual_theme);
         PostMessageW(window, WM_NULL, 0, 0);
         if(selected==id_settings)open_settings();
         if(selected==id_mute){auto next=settings;next.mute_all=!next.mute_all;apply(next);}
@@ -294,7 +293,6 @@ LRESULT CALLBACK proc(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
 }
 }
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR cmd, int) {
-    SetProcessDPIAware();
     const bool background=cmd&&std::wstring(cmd).find(L"--background")!=std::wstring::npos;
     HANDLE mutex = CreateMutexW(nullptr, TRUE, L"Local\\Keythock.Session");
     if (!mutex) return 1;

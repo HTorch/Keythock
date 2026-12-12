@@ -40,8 +40,22 @@ Keythock follows the Windows display language by default. Choose **Language** in
 
 Keythock does not record typed text or input history. Physical key identifiers and current held-state are transient, used only to pick and schedule audio. There is no networking or telemetry in the application.
 
-### Appearance themes
+## Appearance themes
 
-Sound packs contain audio and mappings. Appearance themes independently customize the settings window, the sound pack editor and the running window and tray icons. In Settings use **Choose Appearance** to select a theme JSON file or **Default Appearance** to restore the built-in appearance. The included example is `assets/themes/default/theme.json`.
+In Settings, choose **Choose Appearance** and open `assets/themes/midnight/theme.json` to try a dark theme. **Default Appearance** restores the Windows controls. Both actions leave your sound pack, mappings and volume settings intact.
 
-A theme JSON uses schema version 1 and a name. Optional `font`, `background`, `foreground`, `key`, `press`, `release`, `repeat`, `press_brush`, `release_brush` and `repeat_brush` properties select the font and hexadecimal RGB colors. Optional `icon` and `background_image` name ICO and BMP files relative to the theme file. The application rejects linked resources and paths outside the theme folder. Windows Explorer displays the icon embedded in the executable; a theme changes running window and tray icons.
+To make a theme, copy the Midnight folder, rename it and edit `theme.json`. The [appearance schema](schemas/appearance-v1.schema.json) describes all fields. Only `schema_version` (1) and `name` are required. Colors use `#RRGGBB`.
+
+| Fields | What they change |
+| --- | --- |
+| `font`, `background`, `foreground` | Window typeface, background and labels |
+| `control_background`, `control_foreground`, `control_border` | Buttons, fields, lists, menus and control outlines |
+| `control_hover`, `control_active`, `control_disabled` | Hover, pressed and disabled states |
+| `selection`, `selection_foreground` | Highlights, check marks, slider progress and text on highlighted rows |
+| `key`, `press`, `release`, `repeat` | Keycaps and mapped layers |
+| `press_brush`, `release_brush`, `repeat_brush` | Keys painted with the selected sound |
+| `background_image`, `icon` | Relative paths to a BMP background and an ICO for the running windows and tray |
+
+Existing version 1 themes still work. Missing control colors use the window palette. The selection color defaults to `press_brush` and selected text defaults to `control_foreground`. Use contrasting colors for those two fields. Resources must stay inside the theme folder and cannot be links. Windows controls the file picker, system messages and the executable icon shown in Explorer.
+
+The settings window, sound pack editor and random sound dialog adjust to the display scale when moved between monitors.

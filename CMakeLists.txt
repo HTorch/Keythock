@@ -26,12 +26,16 @@ if(WIN32)
     target_link_libraries(keythock_core PRIVATE ole32 mfuuid)
     add_executable(Keythock WIN32
         src/app/main.cpp
+        src/app/keythock.manifest
+        src/ui/dpi.cpp
         src/input/raw_input.cpp
         src/audio/xaudio_sink.cpp
         src/ui/mapping_editor.cpp
         src/ui/settings_panel.cpp
         src/ui/localization.cpp
         src/ui/visual_theme.cpp
+        src/ui/themed_controls.cpp
+        src/ui/themed_menu.cpp
         src/platform/settings.cpp
         src/platform/startup.cpp)
     add_executable(keythock_visual_theme_tests tests/visual_theme_test.cpp src/ui/visual_theme.cpp src/ui/localization.cpp src/platform/settings.cpp)
@@ -40,6 +44,13 @@ if(WIN32)
     target_compile_options(keythock_visual_theme_tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/W4;/utf-8>)
     target_link_libraries(keythock_visual_theme_tests PRIVATE user32 gdi32)
     add_test(NAME visual_theme COMMAND keythock_visual_theme_tests)
+    add_executable(keythock_controls_tests tests/themed_controls_test.cpp src/app/keythock.manifest
+        src/ui/themed_controls.cpp src/ui/dpi.cpp)
+    target_include_directories(keythock_controls_tests PRIVATE src)
+    target_compile_definitions(keythock_controls_tests PRIVATE UNICODE _UNICODE WINVER=0x0602 _WIN32_WINNT=0x0602 NOMINMAX)
+    target_compile_options(keythock_controls_tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/W4;/utf-8>)
+    target_link_libraries(keythock_controls_tests PRIVATE user32 gdi32 comctl32 uxtheme)
+    add_test(NAME themed_controls COMMAND keythock_controls_tests)
     add_executable(keythock_startup_tests tests/startup_test.cpp src/platform/startup.cpp)
     target_include_directories(keythock_startup_tests PRIVATE src)
     target_compile_definitions(keythock_startup_tests PRIVATE WINVER=0x0602 _WIN32_WINNT=0x0602 NOMINMAX)
@@ -53,6 +64,7 @@ if(WIN32)
     add_custom_target(keythock_runtime_assets
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Keythock>/assets/locales"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different ${language_catalogs} "$<TARGET_FILE_DIR:Keythock>/assets/locales"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/assets/themes" "$<TARGET_FILE_DIR:Keythock>/assets/themes"
         COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/assets/soundpacks/default" "$<TARGET_FILE_DIR:Keythock>/assets/soundpacks/default"
         VERBATIM)
     add_dependencies(Keythock keythock_runtime_assets)

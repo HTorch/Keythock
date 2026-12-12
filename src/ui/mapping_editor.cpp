@@ -1,5 +1,6 @@
 #include "ui/mapping_editor.hpp"
 #include "ui/localization.hpp"
+#include "ui/dpi.hpp"
 #include "assets/mechvibes_zip.hpp"
 #include "input/key_id.hpp"
 #include "input/raw_input.hpp"
@@ -146,37 +147,63 @@ std::filesystem::path choose(HWND owner, const std::filesystem::path& directory,
     return std::filesystem::path(selected.get());
 }
 
-constexpr int random_sound_list=501, assign_all_layers=502;
+constexpr int random_sound_list=501, assign_all_layers=502, random_sound_prompt=503;
+constexpr UINT refresh_dialog_theme=WM_APP+10;
 struct RandomSounds {
     std::wstring title;
     std::vector<std::wstring> labels;
     std::vector<std::size_t> checked;
     bool all_layers=false;
+    HWND& handle;
+    const VisualTheme& theme;
+    ControlColors colors;
+    HFONT font=nullptr;
+    RandomSounds(HWND& dialog, const VisualTheme& appearance) : handle(dialog), theme(appearance) {}
+    ~RandomSounds(){if(font)DeleteObject(font);}
 };
+
+void layout_random_sounds(HWND window, RandomSounds& state) {
+    RECT bounds{};
+    GetClientRect(window,&bounds);
+    const int dpi=window_dpi(window);
+    const auto scale=[dpi](int n){return MulDiv(n,dpi,96);};
+    const auto font=editor_font(scale(16),state.theme.font);
+    const auto position=[&](int id,int x,int y,int width,int height){
+        const auto child=GetDlgItem(window,id);
+        MoveWindow(child,x,y,width,height,TRUE);
+        SendMessageW(child,WM_SETFONT,reinterpret_cast<WPARAM>(font),TRUE);
+    };
+    const int margin=scale(12), width=bounds.right-2*margin, height=bounds.bottom;
+    position(random_sound_prompt,margin,scale(9),width,scale(40));
+    position(random_sound_list,margin,scale(51),width,std::max(scale(32),height-scale(137)));
+    position(assign_all_layers,margin,height-scale(79),width,scale(28));
+    const int button=std::min(scale(176),(width-scale(8))/2);
+    position(IDOK,bounds.right-margin-2*button-scale(8),height-scale(43),button,scale(32));
+    position(IDCANCEL,bounds.right-margin-button,height-scale(43),button,scale(32));
+    const auto list=GetDlgItem(window,random_sound_list);
+    GetClientRect(list,&bounds);
+    ListView_SetColumnWidth(list,0,bounds.right);
+    if(state.font)DeleteObject(state.font);
+    state.font=font;
+}
 
 INT_PTR CALLBACK random_sounds_proc(HWND window, UINT message, WPARAM w, LPARAM l) {
     if(message==WM_INITDIALOG){
-        const auto* state=reinterpret_cast<const RandomSounds*>(l);
+        auto* state=reinterpret_cast<RandomSounds*>(l);
+        state->handle=window;
         SetWindowLongPtrW(window,DWLP_USER,l);
         SetWindowTextW(window,state->title.c_str());
-        RECT client{};
-        GetClientRect(window,&client);
-        const int width=client.right, height=client.bottom;
-        const auto child=[&](const wchar_t* type,const wchar_t* caption,DWORD style,
-            int x,int y,int w_,int h,int id) {
-            const auto control=CreateWindowExW(0,type,caption,WS_VISIBLE|WS_CHILD|style,x,y,w_,h,window,
+        const auto child=[&](const wchar_t* type,const wchar_t* caption,DWORD style,int id) {
+            return CreateWindowExW(0,type,caption,WS_VISIBLE|WS_CHILD|style,0,0,0,0,window,
                 reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),GetModuleHandleW(nullptr),nullptr);
-            SendMessageW(control,WM_SETFONT,reinterpret_cast<WPARAM>(GetStockObject(DEFAULT_GUI_FONT)),FALSE);
-            return control;
         };
-        child(L"STATIC",tr(L"Choose sounds to distribute among the selected keys."),SS_LEFT,12,10,width-24,34,0);
-        const auto list=child(WC_LISTVIEWW,L"",WS_TABSTOP|WS_BORDER|LVS_REPORT|LVS_NOCOLUMNHEADER,
-            12,46,width-24,height-116,random_sound_list);
+        child(L"STATIC",tr(L"Choose sounds to distribute among the selected keys."),SS_LEFT,random_sound_prompt);
+        const auto list=child(WC_LISTVIEWW,L"",WS_TABSTOP|WS_BORDER|LVS_REPORT|LVS_NOCOLUMNHEADER,random_sound_list);
         if(!list){EndDialog(window,-1);return TRUE;}
         ListView_SetExtendedListViewStyle(list,LVS_EX_CHECKBOXES|LVS_EX_FULLROWSELECT|LVS_EX_DOUBLEBUFFER);
         LVCOLUMNW column{};
         column.mask=LVCF_WIDTH;
-        column.cx=width-50;
+        column.cx=1;
         ListView_InsertColumn(list,0,&column);
         for(std::size_t i=0;i<state->labels.size();++i){
             LVITEMW entry{};
@@ -185,18 +212,48 @@ INT_PTR CALLBACK random_sounds_proc(HWND window, UINT message, WPARAM w, LPARAM 
             entry.pszText=const_cast<wchar_t*>(state->labels[i].c_str());
             ListView_InsertItem(list,&entry);
         }
-        child(L"BUTTON",tr(L"Assign to All Layers"),BS_AUTOCHECKBOX|WS_TABSTOP,
-            12,height-62,width-24,24,assign_all_layers);
-        const auto assign=child(L"BUTTON",tr(L"Assign Sounds"),BS_DEFPUSHBUTTON|WS_TABSTOP,
-            width-260,height-34,122,25,IDOK);
-        child(L"BUTTON",tr(L"Cancel"),BS_PUSHBUTTON|WS_TABSTOP,width-130,height-34,118,25,IDCANCEL);
+        child(L"BUTTON",tr(L"Assign to All Layers"),BS_AUTOCHECKBOX|WS_TABSTOP,assign_all_layers);
+        const auto assign=child(L"BUTTON",tr(L"Assign Sounds"),BS_DEFPUSHBUTTON|WS_TABSTOP,IDOK);
+        child(L"BUTTON",tr(L"Cancel"),BS_PUSHBUTTON|WS_TABSTOP,IDCANCEL);
         EnableWindow(assign,FALSE);
+        RECT owner{};
+        GetWindowRect(GetParent(window),&owner);
+        const int dpi=window_dpi(GetParent(window));
+        const int width=MulDiv(540,dpi,96), height=MulDiv(460,dpi,96);
+        const int x=(owner.left+owner.right-width)/2, y=(owner.top+owner.bottom-height)/2;
+        apply_dpi_bounds(window,{x,y,x+width,y+height});
+        layout_random_sounds(window,*state);
+        state->colors.apply(window,state->theme);
         return TRUE;
     }
     if(message==WM_CLOSE){EndDialog(window,IDCANCEL);return TRUE;}
     auto* state=reinterpret_cast<RandomSounds*>(GetWindowLongPtrW(window,DWLP_USER));
     if(!state) return FALSE;
+    if(message==WM_NCDESTROY){
+        state->handle=nullptr;
+        SetWindowLongPtrW(window,DWLP_USER,0);
+        return FALSE;
+    }
+    if(message==refresh_dialog_theme){
+        layout_random_sounds(window,*state);
+        state->colors.apply(window,state->theme);
+        return TRUE;
+    }
+    if(message==dpi_changed){
+        apply_dpi_bounds(window,*reinterpret_cast<const RECT*>(l));
+        layout_random_sounds(window,*state);
+        return TRUE;
+    }
+    if(message==WM_CTLCOLORSTATIC || message==WM_CTLCOLORBTN || message==WM_CTLCOLORDLG){
+        if(auto brush=state->colors.color(message,reinterpret_cast<HDC>(w),reinterpret_cast<HWND>(l),state->theme))
+            return reinterpret_cast<INT_PTR>(brush);
+    }
     if(message==WM_NOTIFY&&w==random_sound_list){
+        if(state->theme.custom_controls && reinterpret_cast<NMHDR*>(l)->code==NM_CUSTOMDRAW){
+            SetWindowLongPtrW(window,DWLP_MSGRESULT,
+                draw_sound_item(*reinterpret_cast<NMLVCUSTOMDRAW*>(l),state->theme));
+            return TRUE;
+        }
         const auto* change=reinterpret_cast<const NMLISTVIEW*>(l);
         if(change->hdr.code==LVN_ITEMCHANGED&&
             ((change->uOldState^change->uNewState)&LVIS_STATEIMAGEMASK)){
@@ -238,10 +295,10 @@ void MappingEditor::show(const std::filesystem::path& active_manifest) {
     WNDCLASSW wc{}; wc.lpfnWndProc=proc; wc.hInstance=GetModuleHandleW(nullptr); wc.lpszClassName=L"Keythock.MappingEditor";
     wc.hCursor=LoadCursorW(nullptr,IDC_ARROW); wc.hbrBackground=reinterpret_cast<HBRUSH>(COLOR_WINDOW+1);
     RegisterClassW(&wc);
-    auto dc=GetDC(nullptr);int dpi=GetDeviceCaps(dc,LOGPIXELSX);ReleaseDC(nullptr,dc);RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
     hwnd_=CreateWindowExW(WS_EX_APPWINDOW,wc.lpszClassName,tr(L"Keythock — Sound Pack Editor"),WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,
-        CW_USEDEFAULT,CW_USEDEFAULT,std::min(MulDiv(1150,dpi,96),static_cast<int>(work.right-work.left)),std::min(MulDiv(695,dpi,96),static_cast<int>(work.bottom-work.top)),nullptr,nullptr,wc.hInstance,this);
+        CW_USEDEFAULT,CW_USEDEFAULT,1150,695,nullptr,nullptr,wc.hInstance,this);
     if(hwnd_) {
+        set_initial_size(hwnd_,1150,695);
         ShowWindow(hwnd_,SW_SHOWNORMAL);
         SetForegroundWindow(hwnd_);
         UpdateWindow(hwnd_);
@@ -272,7 +329,7 @@ void MappingEditor::controls() {
     };
     auto button=[&](const wchar_t* text,int x,int y,int width,int id){ return child(L"BUTTON",text,BS_PUSHBUTTON,x,y,width,28,id); };
     button(L"New Sound Pack",12,12,150,new_skin); button(L"Open Sound Pack",168,12,150,open_skin); button(L"Import Audio",324,12,135,import_audio);
-    button(L"Refresh",465,12,95,rescan); button(L"Save and Apply",566,12,165,save_skin); button(L"Undo",737,12,90,undo); button(L"Redo",833,12,90,redo);
+    button(L"Refresh",465,12,95,rescan); button(L"Save and Apply",566,12,165,save_skin); button(L"Undo",737,12,90,undo); button(L"Redo",833,12,75,redo);
     random_button_=button(L"Randomize Selected",914,12,206,randomize);
     layout_=child(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL,12,48,110,100,layout_id);
     for(auto s:{L"ANSI",L"ISO",L"JIS"}) SendMessageW(layout_,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(s)); SendMessageW(layout_,CB_SETCURSEL,0,0);
@@ -301,7 +358,6 @@ void MappingEditor::controls() {
     child(L"STATIC",L"Drag to paint. Right-drag to erase. Shift fills a box. Ctrl selects.",SS_LEFT,12,522,805,22,0);
     child(L"STATIC",L"Preview Volume",SS_LEFT,825,534,295,24,0);
     status_=child(L"STATIC",L"",SS_LEFT|SS_ENDELLIPSIS,12,544,805,21,0);
-    child(L"BUTTON",L"Input Sound Test",BS_GROUPBOX,12,569,1108,67,0);
     test_text_=child(L"EDIT",L"",WS_BORDER|WS_TABSTOP|ES_AUTOHSCROLL,26,596,550,25,test_text);
     SendMessageW(test_text_,EM_SETCUEBANNER,FALSE,reinterpret_cast<LPARAM>(tr(L"Type here to test keyboard sounds")));
     test_click_=child(L"BUTTON",L"Test Click",BS_PUSHBUTTON|WS_TABSTOP,592,593,180,30,test_click);
@@ -310,6 +366,8 @@ void MappingEditor::controls() {
     SendMessageW(test_scroll_,TBM_SETRANGE,FALSE,MAKELPARAM(0,100));
     SendMessageW(test_scroll_,TBM_SETPOS,TRUE,50);
     SetWindowSubclass(test_scroll_,test_scroll_proc,1,0);
+    // The group box must be behind its sibling test controls when it repaints.
+    child(L"BUTTON",L"Input Sound Test",BS_GROUPBOX|WS_CLIPSIBLINGS,12,569,1108,67,0);
     tooltip_=CreateWindowExW(WS_EX_TOPMOST,TOOLTIPS_CLASSW,nullptr,WS_POPUP|TTS_ALWAYSTIP,
         CW_USEDEFAULT,CW_USEDEFAULT,CW_USEDEFAULT,CW_USEDEFAULT,hwnd_,nullptr,GetModuleHandleW(nullptr),nullptr);
     DragAcceptFiles(hwnd_,TRUE); update_preview_settings(); resize(); refresh();
@@ -325,19 +383,18 @@ void MappingEditor::refresh_language() {
 }
 void MappingEditor::refresh_theme() {
     if(!hwnd_)return;
-    const auto previous=theme_brush_;
-    theme_brush_=CreateSolidBrush(theme_.background);
-    if(previous)DeleteObject(previous);
     for(const auto& font:key_fonts_) if(font.second)DeleteObject(font.second);
     key_fonts_.clear();
     resize();
-    RedrawWindow(hwnd_,nullptr,nullptr,RDW_INVALIDATE|RDW_ERASE|RDW_ALLCHILDREN);
+    colors_.apply(hwnd_,theme_,tooltip_);
+    if(random_dialog_)SendMessageW(random_dialog_,refresh_dialog_theme,0,0);
 }
 void MappingEditor::resize(){
     if(controls_.empty())return;RECT r{};GetClientRect(hwnd_,&r);sx_=r.right/1130.0;sy_=r.bottom/645.0;
     const int pixels=std::max(14,static_cast<int>(17*std::min(sx_,sy_)));
     auto next=editor_font(pixels, theme_.font);
     for(auto& c:controls_){MoveWindow(c.h,static_cast<int>(c.rect.left*sx_),static_cast<int>(c.rect.top*sy_),static_cast<int>((c.rect.right-c.rect.left)*sx_),static_cast<int>((c.rect.bottom-c.rect.top)*sy_),TRUE);SendMessageW(c.h,WM_SETFONT,reinterpret_cast<WPARAM>(next),TRUE);}
+    SendMessageW(tooltip_,WM_SETFONT,reinterpret_cast<WPARAM>(next),FALSE);
     if(font_)DeleteObject(font_);
     font_=next;
     rebuild_layout();
@@ -477,7 +534,7 @@ void MappingEditor::paint() {
     HDC buffer=nullptr;
     const auto paint=BeginBufferedPaint(target,&ps.rcPaint,BPBF_COMPATIBLEBITMAP,nullptr,&buffer);
     const auto dc=paint?buffer:target;
-    FillRect(dc,&ps.rcPaint,theme_brush_?theme_brush_:GetSysColorBrush(COLOR_WINDOW));
+    FillRect(dc,&ps.rcPaint,colors_.background()?colors_.background():GetSysColorBrush(COLOR_WINDOW));
     RECT bounds{};GetClientRect(hwnd_,&bounds);draw_visual_background(dc,bounds,theme_);
     const auto previous_font=SelectObject(dc,font_?font_:GetStockObject(DEFAULT_GUI_FONT));
     SetBkMode(dc,TRANSPARENT);
@@ -680,7 +737,7 @@ void MappingEditor::update_preview_settings() {
 void MappingEditor::randomize_selected() {
     if(!model_.ready()||selected_.empty()||assets_.empty()) return;
     const wchar_t* layers[]{tr(L"Press"),tr(L"Release"),tr(L"Repeat Sound")};
-    RandomSounds state;
+    RandomSounds state(random_dialog_,theme_);
     state.title=std::wstring(tr(L"Randomize Selected"))+L" — "+layers[field_index_];
     for(const auto& asset:assets_) state.labels.push_back(wide(asset));
     state.checked.reserve(state.labels.size());
@@ -689,7 +746,7 @@ void MappingEditor::randomize_selected() {
         DLGTEMPLATE dialog;
         WORD menu, window_class, title;
     } layout{};
-    layout.dialog.style=WS_POPUP|WS_CAPTION|WS_SYSMENU|DS_MODALFRAME|DS_CENTER;
+    layout.dialog.style=WS_POPUP|WS_CAPTION|WS_SYSMENU|WS_CLIPCHILDREN|DS_MODALFRAME|DS_CENTER;
     layout.dialog.cx=320;
     layout.dialog.cy=245;
     const auto result=DialogBoxIndirectParamW(GetModuleHandleW(nullptr),&layout.dialog,hwnd_,
@@ -720,7 +777,12 @@ void MappingEditor::command(int id){
     else if(id==apply_sound)model_.apply(selected_,field(),selected_file());
     else if(id==restore_default)model_.restore(selected_);
     else if(id==restore_all)model_.restore_all();
-    else if(id==randomize)randomize_selected();
+    else if(id==randomize){
+        // Assignments do not change the library. Keep its expanded folders and scroll position.
+        randomize_selected();
+        refresh_status();
+        return;
+    }
     else if(id==keyboard_default||id==mouse_default)model_.apply({{id==keyboard_default?Group::keyboard:Group::mouse,""}},field(),selected_file());
     else if(id==repeat_on||id==repeat_off)model_.repeat(selected_,id==repeat_on);
     else if(id==layout_id){selected_.clear();rebuild_layout();}
@@ -768,12 +830,20 @@ LRESULT CALLBACK MappingEditor::test_scroll_proc(HWND window, UINT message, WPAR
 LRESULT MappingEditor::handle(UINT msg,WPARAM w,LPARAM l){
     switch(msg){
     case WM_CREATE:controls();refresh_theme();return 0;
+    case WM_CTLCOLOREDIT:
+    case WM_CTLCOLORLISTBOX:
     case WM_CTLCOLORSTATIC:
     case WM_CTLCOLORBTN:
-        if(theme_brush_){SetTextColor(reinterpret_cast<HDC>(w),theme_.foreground);SetBkColor(reinterpret_cast<HDC>(w),theme_.background);return reinterpret_cast<LRESULT>(theme_brush_);}
+        if (auto brush = colors_.color(msg, reinterpret_cast<HDC>(w), reinterpret_cast<HWND>(l), theme_))
+            return reinterpret_cast<LRESULT>(brush);
         break;
     case WM_SIZE:if(w!=SIZE_MINIMIZED)resize();return 0;
-    case WM_GETMINMAXINFO:{auto* p=reinterpret_cast<MINMAXINFO*>(l);p->ptMinTrackSize={940,535};return 0;}
+    case dpi_changed:
+        apply_dpi_bounds(hwnd_, *reinterpret_cast<const RECT*>(l));
+        return 0;
+    case WM_GETMINMAXINFO:
+        set_minimum_size(hwnd_, *reinterpret_cast<MINMAXINFO*>(l), 940, 535);
+        return 0;
     case WM_ERASEBKGND:return 1;
     case WM_PAINT:paint();return 0;
     case WM_MOUSEWHEEL:
@@ -790,6 +860,16 @@ LRESULT MappingEditor::handle(UINT msg,WPARAM w,LPARAM l){
     case WM_NOTIFY:{
         const auto& notice=*reinterpret_cast<const NMHDR*>(l);
         if(notice.hwndFrom==list_) {
+            if(notice.code==NM_CUSTOMDRAW && theme_.custom_controls){
+                auto& draw=*reinterpret_cast<NMTVCUSTOMDRAW*>(l);
+                if(draw.nmcd.dwDrawStage==CDDS_PREPAINT)return CDRF_NOTIFYITEMDRAW;
+                if(draw.nmcd.dwDrawStage==CDDS_ITEMPREPAINT){
+                    const bool selected=(draw.nmcd.uItemState&CDIS_SELECTED)!=0;
+                    draw.clrText=selected?theme_.selection_foreground:theme_.control_foreground;
+                    draw.clrTextBk=selected?theme_.selection:theme_.control_background;
+                    return CDRF_NEWFONT;
+                }
+            }
             if(notice.code==TVN_SELCHANGEDW) refresh_status();
             if(notice.code==NM_DBLCLK&&!brush_sound().empty()) preview();
             return 0;
@@ -842,8 +922,6 @@ LRESULT MappingEditor::handle(UINT msg,WPARAM w,LPARAM l){
         shortcuts_=nullptr;
         if(font_) DeleteObject(font_);
         font_=nullptr;
-        if(theme_brush_)DeleteObject(theme_brush_);
-        theme_brush_=nullptr;
         for(const auto& font:key_fonts_) if(font.second) DeleteObject(font.second);
         key_fonts_.clear();
         BufferedPaintUnInit();

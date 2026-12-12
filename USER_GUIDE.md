@@ -21,21 +21,26 @@
 - 设置页的滑块可分别调节键盘和鼠标音量。开启「音量增强」后上限为 200%，可能产生失真。「全部静音」会保留音量设置，「重置音量」会恢复到 100%。关闭设置页后程序驻留托盘，可通过右键菜单快速调节音量或退出。
 - 开机自启默认关闭，按需开启；移动或删除客户端前请关闭自启。如果已移动，请在新位置打开 Keythock；若提示旧路径失效，重新勾选自启即可修复。若自启指向另一个仍存在的副本，请先在该副本中关闭；若被 Windows 禁用，请在「设置 > 应用 > 启动」中重新启用。
 - 默认跟随系统按键重复延迟与速度，也可自行设置。功能键和 Ctrl/Alt/Win 快捷键默认不长按重复，正常输入不受影响。
-- 双击托盘图标或设置页的当前音效包可打开编辑器。新建和打开从便携版的 \`assets/soundpacks\` 开始。可把多个文件拖到音效库，也可把单个文件拖到键位上；按键帽太短时，悬停可看全名。
+- 单击或双击托盘图标可打开设置页。点击「音效包编辑器」或双击正在使用的音效包即可进入编辑器。新建和打开从便携版的 `assets/soundpacks` 开始。可把多个文件拖到音效库，也可把单个文件拖到键位上；按键帽太短时，悬停可看全名。
 - 编辑器支持 ANSI/ISO/JIS、单选、Ctrl 多选和框选。鼠标侧键 4、5 显示为 X1、X2；更多侧键可在驱动内设为 F13–F24，再使用对应的扩展键。
-- WAV、MP3、FLAC 和 Ogg Vorbis 使用内置解码器；AAC、M4A、MP4 音轨、WMA、Opus 和 WebM 音轨由 Windows 和已安装的解码器决定。皮肤音效最长 10 秒。
+- WAV、MP3、FLAC 和 Ogg Vorbis 使用内置解码器；AAC、M4A、MP4 音轨、WMA、Opus 和 WebM 音轨由 Windows 和已安装的解码器决定。音效包中的每段音频最长 10 秒。
 - 打开音效包编辑器时会自动载入正在使用的音效包及其音效。默认使用随包提供的 Hayyoth 键鼠音效，配置位于 `assets/soundpacks/default/soundpack.json`。
-- 默认跟随 Windows 显示语言。手动选择「语言」后，从托盘菜单退出 Keythock，再重新打开即可应用。
+- 默认跟随 Windows 显示语言。更改「语言」后界面会立即切换。
 - 可把下载的 Mechvibes ZIP 直接拖进音效库。编辑器读取包内的 `config.json`，按键位和按下、松开事件生成独立 WAV，供试听和自由映射。没有打开音效包时会自动新建草稿。
 - 选音效和颜色层后，点一下键帽即可涂上音效，拖动可连续涂刷。Shift 框涂，右键擦除当前层，Ctrl 框选后可用「恢复默认（选中）」。用「恢复默认（全部）」可重置当前音效包的所有键位和组默认设置，导入的音频会保留。Ctrl+Z 撤销、Ctrl+Y 或 Ctrl+Shift+Z 重做、Ctrl+S 保存并应用。试听有独立音量和静音。
 - Ctrl 框选后点击「随机音效（选中）」，勾选多个音效即可随机分配。默认只修改当前层。勾选「分配到全部层」后，同一个键的三个层会使用同一个随机分到的音效。
 - 编辑器底部的「键鼠音效测试」用于打字、点击和滚动，播放当前已应用的音效包。修改后可先「保存并应用」再测试。滚轮需要在当前音效包中有音效映射。
 - 主界面的「随机音量」默认关闭。开启后，每次按键和点击使用对应滑块设定音量的 50% 到 100%。
+- 在设置页点击「选择外观」，打开 `assets/themes/midnight/theme.json` 即可试用深色主题。复制该文件夹并编辑其中的 `theme.json` 可自定义按钮、勾选框、滑块、列表和托盘菜单等配色。点击「默认外观」恢复 Windows 控件样式，音效包和音量保持不变。
 
-This is a development test client, not a final compatibility-certified release.
+This development build is still undergoing compatibility testing.
 
 ## Appearance themes
 
-Choose an appearance separately from the active sound pack. **Choose Appearance** opens a theme JSON file, and **Default Appearance** restores the built-in look. The bundled example is `assets/themes/default/theme.json`. A theme may specify `font`, hexadecimal `background`, `foreground`, `key`, `press`, `release`, `repeat`, `press_brush`, `release_brush` and `repeat_brush` colors, plus relative `icon` and `background_image` paths to ICO and BMP files. A theme changes the running windows and tray icon. The executable file's Explorer icon is embedded in the program.
+In Settings, click **Choose Appearance** and open `assets/themes/midnight/theme.json` for a dark palette. The settings window, editor, random sound dialog and tray menu update without a restart. **Default Appearance** brings back the standard Windows controls. Changing appearance leaves the sound pack and its mappings intact.
+
+To create your own theme, copy the Midnight folder and edit its `theme.json`. Change the `name` and any `#RRGGBB` colors you want. The `control_*` colors cover text, surfaces, borders and interaction states. Pair `selection` with a contrasting `selection_foreground` for readable lists and menus. See `docs/appearance-v1.schema.json` for all options. The smaller `assets/themes/default/theme.json` example uses automatic control colors.
+
+You can reference an ICO file with `icon` and a BMP file with `background_image`. Keep both inside the theme folder and use relative paths. Windows manages the executable icon in Explorer, file pickers and system dialogs.
 
 Existing sound packs with a `skin.json` manifest and older saved selections can still be opened.

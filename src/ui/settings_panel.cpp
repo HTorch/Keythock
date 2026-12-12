@@ -5,6 +5,8 @@
 #include <commctrl.h>
 #include <commdlg.h>
 #include <shellapi.h>
+#include <uxtheme.h>
+#include <vsstyle.h>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -126,14 +128,29 @@ void SettingsPanel::layout(){
 
     // Preserve the original grid when labels fit. Otherwise share spare row
     // width between localized buttons, without reducing the user's font size.
+    // Native controls also need the extra room, with space for Windows chrome.
     struct Slot { int id, base, x=0, width=0; };
     using Row=std::array<Slot,3>;
     Row audio{{{mute,150},{boost,240},{reset_volume,190}}};
     Row sounds{{{edit_skin,195},{default_skin,195},{open_assets,210}}};
-    const auto dc=theme_.custom_controls && next ? GetDC(window_) : nullptr;
+    const auto dc=next ? GetDC(window_) : nullptr;
     if(dc){
         const auto old=SelectObject(dc,next);
         const int dpi=window_dpi(window_);
+        // Reserve native frame and checkmark space at the window's DPI.
+        int native_check_pad=MulDiv(22,dpi,96),native_push_pad=MulDiv(10,dpi,96);
+        if(!theme_.custom_controls){
+            if(const auto native=OpenThemeData(window_,L"BUTTON")){
+                SIZE glyph{};
+                if(SUCCEEDED(GetThemePartSize(native,dc,BP_CHECKBOX,CBS_UNCHECKEDNORMAL,nullptr,TS_TRUE,&glyph)))
+                    native_check_pad=std::max(native_check_pad,static_cast<int>(glyph.cx)+MulDiv(6,dpi,96));
+                const RECT bounds{0,0,MulDiv(100,dpi,96),MulDiv(32,dpi,96)};
+                RECT content{};
+                if(SUCCEEDED(GetThemeBackgroundContentRect(native,dc,BP_PUSHBUTTON,PBS_NORMAL,&bounds,&content)))
+                    native_push_pad=std::max(native_push_pad,static_cast<int>(content.left+bounds.right-content.right)+MulDiv(2,dpi,96));
+                CloseThemeData(native);
+            }
+        }
         auto fit=[&](Row& target){
             Row row=target; // Do not publish a partial row if a label cannot be measured.
             const int span=static_cast<int>(620*sx);
@@ -147,7 +164,9 @@ void SettingsPanel::layout(){
                 RECT extent{};
                 if(!DrawTextW(dc,label,length,&extent,DT_CALCRECT|DT_SINGLELINE|DT_NOPREFIX))return;
                 const bool check=slot.id==mute || slot.id==boost;
-                const int pad=check ? 2+MulDiv(16,dpi,96)+MulDiv(4,dpi,96) : 2*MulDiv(4,dpi,96);
+                const int pad=theme_.custom_controls
+                    ? (check ? 2+MulDiv(16,dpi,96)+MulDiv(4,dpi,96) : 2*MulDiv(4,dpi,96))
+                    : (check ? native_check_pad : native_push_pad);
                 slot.width=extent.right+pad;
                 needs_room|=slot.width>static_cast<int>(slot.base*sx);
                 spare-=slot.width;

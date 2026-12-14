@@ -22,6 +22,10 @@ add_test(NAME default_skin COMMAND keythock_asset_tests --default-config "${CMAK
 add_executable(keythock_mapping_tests tests/mapping_test.cpp)
 target_link_libraries(keythock_mapping_tests PRIVATE keythock_core)
 add_test(NAME mapping COMMAND keythock_mapping_tests)
+
+add_executable(keythock_locale_tests tests/locale_test.cpp)
+target_link_libraries(keythock_locale_tests PRIVATE keythock_core)
+add_test(NAME locales COMMAND keythock_locale_tests "${CMAKE_CURRENT_SOURCE_DIR}/assets/locales")
 if(WIN32)
     target_link_libraries(keythock_core PRIVATE ole32 mfuuid)
     add_executable(Keythock WIN32
@@ -60,6 +64,10 @@ if(WIN32)
     target_link_libraries(Keythock PRIVATE keythock_core user32 gdi32 shell32 ole32 wtsapi32 comctl32 comdlg32 uxtheme advapi32)
     target_compile_definitions(Keythock PRIVATE UNICODE _UNICODE WINVER=0x0602 _WIN32_WINNT=0x0602 NOMINMAX)
     target_compile_options(Keythock PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/W4;/utf-8>)
+    add_executable(keythock_audio_tests tests/audio_test.cpp src/audio/xaudio_sink.cpp)
+    target_link_libraries(keythock_audio_tests PRIVATE keythock_core)
+    target_compile_definitions(keythock_audio_tests PRIVATE UNICODE _UNICODE WINVER=0x0602 _WIN32_WINNT=0x0602 NOMINMAX)
+    add_test(NAME audio COMMAND keythock_audio_tests "${CMAKE_CURRENT_SOURCE_DIR}/assets/soundpacks/default/soundpack.json")
     file(GLOB language_catalogs CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/locales/*.json")
     add_custom_target(keythock_runtime_assets
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Keythock>/assets/locales"

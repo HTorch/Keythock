@@ -3,11 +3,28 @@
 #include <xaudio2.h>
 #include <array>
 #include <deque>
+#include <memory>
 #include "core/arbiter.hpp"
 #include "assets/sound_bank.hpp"
 
 namespace keythock {
 constexpr UINT audio_changed = WM_APP + 1;
+
+// The source-voice operations XAudioSink relies on. Tests substitute a recorder so the
+// voice pool and wheel queue can be checked without an audio device.
+class VoiceOutput {
+public:
+    virtual ~VoiceOutput() = default;
+    virtual HRESULT create(IXAudio2SourceVoice** voice, IXAudio2VoiceCallback* callback) = 0;
+    virtual void destroy(IXAudio2SourceVoice* voice) = 0;
+    virtual HRESULT stop(IXAudio2SourceVoice* voice) = 0;
+    virtual HRESULT flush(IXAudio2SourceVoice* voice) = 0;
+    virtual HRESULT submit(IXAudio2SourceVoice* voice, const XAUDIO2_BUFFER& buffer) = 0;
+    virtual HRESULT start(IXAudio2SourceVoice* voice) = 0;
+    virtual HRESULT set_volume(IXAudio2SourceVoice* voice, float volume) = 0;
+    virtual void state(IXAudio2SourceVoice* voice, XAUDIO2_VOICE_STATE& state, UINT32 flags) const = 0;
+};
+
 class XAudioSink final : public AudioSink {
 public:
     XAudioSink();
@@ -15,6 +32,8 @@ public:
     bool start(HWND);
     // Win32 error or HRESULT recorded when start() failed.
     DWORD start_error() const { return start_error_; }
+    // Uses the supplied output instead of XAudio2. The output must outlive the sink.
+    bool start(HWND, VoiceOutput&);
     void shutdown();
     void play(const Command&) override;
     void stop(Group) override;
@@ -66,6 +85,8 @@ private:
     PCM preview_pcm_;
     float preview_volume_ = 0.65f;
     std::shared_ptr<const SoundBank> bank_;
+    VoiceOutput* output_ = nullptr;
+    std::unique_ptr<VoiceOutput> engine_output_;
     bool replace_group_voices();
     HRESULT voice_error_ = S_OK;
     void play_keyboard(Channel&, const Command&);

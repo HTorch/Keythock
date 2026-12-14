@@ -108,5 +108,9 @@
   "Default": "По умолчанию",
   "Keyboard": "Клавиатура",
   "Mouse": "Мышь",
-  "Keythock by HTorch · Always free · If you paid, ask for a refund": "Keythock от HTorch · Всегда бесплатно · Если вы заплатили, потребуйте возврат денег"
+  "Keythock by HTorch · Always free · If you paid, ask for a refund": "Keythock от HTorch · Всегда бесплатно · Если вы заплатили, потребуйте возврат денег",
+  "Could not create the Keythock window.": "Не удалось создать окно Keythock.",
+  "Could not start audio playback. Check that an audio output device is available.": "Не удалось запустить воспроизведение звука. Проверьте, доступно ли устройство вывода звука.",
+  "Could not start keyboard and mouse input monitoring.": "Не удалось запустить отслеживание ввода с клавиатуры и мыши.",
+  "Error code:": "Код ошибки:"
 }

@@ -108,5 +108,9 @@
   "Default": "Mặc định",
   "Keyboard": "Bàn phím",
   "Mouse": "Chuột",
-  "Keythock by HTorch · Always free · If you paid, ask for a refund": "Keythock bởi HTorch · Luôn miễn phí · Nếu bạn đã trả tiền, hãy yêu cầu hoàn tiền"
+  "Keythock by HTorch · Always free · If you paid, ask for a refund": "Keythock bởi HTorch · Luôn miễn phí · Nếu bạn đã trả tiền, hãy yêu cầu hoàn tiền",
+  "Could not create the Keythock window.": "Không thể tạo cửa sổ Keythock.",
+  "Could not start audio playback. Check that an audio output device is available.": "Không thể bắt đầu phát âm thanh. Hãy kiểm tra xem có thiết bị đầu ra âm thanh khả dụng không.",
+  "Could not start keyboard and mouse input monitoring.": "Không thể bắt đầu theo dõi đầu vào bàn phím và chuột.",
+  "Error code:": "Mã lỗi:"
 }

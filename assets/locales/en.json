@@ -88,5 +88,9 @@
   "Keythock by HTorch · Always free · If you paid, ask for a refund": "Keythock by HTorch · Always free · If you paid, ask for a refund",
   "Default": "Default",
   "Keyboard": "Keyboard",
-  "Mouse": "Mouse"
+  "Mouse": "Mouse",
+  "Could not create the Keythock window.": "Could not create the Keythock window.",
+  "Could not start audio playback. Check that an audio output device is available.": "Could not start audio playback. Check that an audio output device is available.",
+  "Could not start keyboard and mouse input monitoring.": "Could not start keyboard and mouse input monitoring.",
+  "Error code:": "Error code:"
 }

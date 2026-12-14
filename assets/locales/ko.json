@@ -108,5 +108,9 @@
   "Default": "기본",
   "Keyboard": "키보드",
   "Mouse": "마우스",
-  "Keythock by HTorch · Always free · If you paid, ask for a refund": "Keythock 제작 HTorch · 언제나 무료 · 비용을 지불했다면 환불을 요청하세요"
+  "Keythock by HTorch · Always free · If you paid, ask for a refund": "Keythock 제작 HTorch · 언제나 무료 · 비용을 지불했다면 환불을 요청하세요",
+  "Could not create the Keythock window.": "Keythock 창을 만들지 못했습니다.",
+  "Could not start audio playback. Check that an audio output device is available.": "오디오 재생을 시작하지 못했습니다. 오디오 출력 장치를 사용할 수 있는지 확인하세요.",
+  "Could not start keyboard and mouse input monitoring.": "키보드 및 마우스 입력 모니터링을 시작하지 못했습니다.",
+  "Error code:": "오류 코드:"
 }

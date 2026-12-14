@@ -108,5 +108,9 @@
   "Default": "Bawaan",
   "Keyboard": "Papan ketik",
   "Mouse": "Tetikus",
-  "Keythock by HTorch · Always free · If you paid, ask for a refund": "Keythock oleh HTorch · Selalu gratis · Jika Anda membayar, mintalah pengembalian dana"
+  "Keythock by HTorch · Always free · If you paid, ask for a refund": "Keythock oleh HTorch · Selalu gratis · Jika Anda membayar, mintalah pengembalian dana",
+  "Could not create the Keythock window.": "Jendela Keythock tidak dapat dibuat.",
+  "Could not start audio playback. Check that an audio output device is available.": "Pemutaran audio tidak dapat dimulai. Periksa apakah perangkat keluaran audio tersedia.",
+  "Could not start keyboard and mouse input monitoring.": "Pemantauan input papan ketik dan tetikus tidak dapat dimulai.",
+  "Error code:": "Kode kesalahan:"
 }

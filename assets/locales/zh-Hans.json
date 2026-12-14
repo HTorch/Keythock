@@ -117,5 +117,9 @@
   "Retry Save": "重试保存",
   "Default": "默认",
   "Keyboard": "键盘",
-  "Mouse": "鼠标"
+  "Mouse": "鼠标",
+  "Could not create the Keythock window.": "无法创建 Keythock 窗口。",
+  "Could not start audio playback. Check that an audio output device is available.": "无法启动音频播放。请检查音频输出设备是否可用。",
+  "Could not start keyboard and mouse input monitoring.": "无法启动键盘和鼠标输入监听。",
+  "Error code:": "错误代码："
 }

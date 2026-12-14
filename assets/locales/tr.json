@@ -108,5 +108,9 @@
   "Default": "Varsayılan",
   "Keyboard": "Klavye",
   "Mouse": "Fare",
-  "Keythock by HTorch · Always free · If you paid, ask for a refund": "HTorch tarafından Keythock · Her zaman ücretsiz · Ödeme yaptıysanız para iadesi isteyin"
+  "Keythock by HTorch · Always free · If you paid, ask for a refund": "HTorch tarafından Keythock · Her zaman ücretsiz · Ödeme yaptıysanız para iadesi isteyin",
+  "Could not create the Keythock window.": "Keythock penceresi oluşturulamadı.",
+  "Could not start audio playback. Check that an audio output device is available.": "Ses çalma başlatılamadı. Bir ses çıkış aygıtının kullanılabilir olduğunu denetleyin.",
+  "Could not start keyboard and mouse input monitoring.": "Klavye ve fare girişi izleme başlatılamadı.",
+  "Error code:": "Hata kodu:"
 }

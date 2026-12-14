@@ -13,6 +13,8 @@ public:
     XAudioSink();
     ~XAudioSink() override;
     bool start(HWND);
+    // Win32 error or HRESULT recorded when start() failed.
+    DWORD start_error() const { return start_error_; }
     void shutdown();
     void play(const Command&) override;
     void stop(Group) override;
@@ -57,6 +59,7 @@ private:
     std::array<KeyboardVoice,8> keyboard_voices_;
     std::array<Channel,2> channels_;
     HMODULE module_ = nullptr;
+    DWORD start_error_ = ERROR_SUCCESS;
     IXAudio2* engine_ = nullptr;
     IXAudio2MasteringVoice* master_ = nullptr;
     IXAudio2SourceVoice* preview_voice_ = nullptr;
@@ -64,6 +67,7 @@ private:
     float preview_volume_ = 0.65f;
     std::shared_ptr<const SoundBank> bank_;
     bool replace_group_voices();
+    HRESULT voice_error_ = S_OK;
     void play_keyboard(Channel&, const Command&);
     void destroy_keyboard_voices();
     bool keyboard_busy() const;

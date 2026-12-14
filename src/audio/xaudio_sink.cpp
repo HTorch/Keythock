@@ -28,27 +28,32 @@ void XAudioSink::set_volume(Group g, float value) {
 }
 bool XAudioSink::start(HWND window) {
     shutdown();
+    start_error_ = ERROR_SUCCESS;
     // Load the inbox Windows 8 component without importing XAudio2.9.
     module_ = LoadLibraryExW(L"xaudio2_8.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (!module_) return false;
+    if (!module_) { start_error_ = GetLastError(); return false; }
     using Create = HRESULT (WINAPI*)(IXAudio2**, UINT32, XAUDIO2_PROCESSOR);
     auto create = reinterpret_cast<Create>(GetProcAddress(module_, "XAudio2Create"));
-    if (!create || FAILED(create(&engine_, 0, XAUDIO2_DEFAULT_PROCESSOR)) ||
-        FAILED(engine_->CreateMasteringVoice(&master_))) { shutdown(); return false; }
+    if (!create) { start_error_ = ERROR_PROC_NOT_FOUND; shutdown(); return false; }
+    // XAudio2 reports failures as HRESULTs, which it does not store in GetLastError().
+    HRESULT hr = create(&engine_, 0, XAUDIO2_DEFAULT_PROCESSOR);
+    if (SUCCEEDED(hr)) hr = engine_->CreateMasteringVoice(&master_);
+    if (FAILED(hr)) { start_error_ = static_cast<DWORD>(hr); shutdown(); return false; }
     for (auto g : {Group::keyboard, Group::mouse}) {
         auto& c = channel(g);
         c.callback.window = window;
         c.callback.group = g;
     }
-    if (!replace_group_voices()) { shutdown(); return false; }
+    if (!replace_group_voices()) { start_error_ = static_cast<DWORD>(voice_error_); shutdown(); return false; }
     return true;
 }
 bool XAudioSink::replace_group_voices() {
     std::array<IXAudio2SourceVoice*,2> voices{};
     auto& mouse = channel(Group::mouse);
     auto& voice = voices[static_cast<unsigned>(Group::mouse)];
-    if (FAILED(engine_->CreateSourceVoice(&voice, &pcm_format, XAUDIO2_VOICE_NOPITCH,
-        1.0f, &mouse.callback))) return false;
+    const HRESULT created = engine_->CreateSourceVoice(&voice, &pcm_format, XAUDIO2_VOICE_NOPITCH,
+        1.0f, &mouse.callback);
+    if (FAILED(created)) { voice_error_ = created; return false; }
     voice->SetVolume(mouse.volume * 0.5f);
     // Destroy the old voices before releasing the sound bank that owns their buffers.
     for (std::size_t i=0;i<channels_.size();++i) {

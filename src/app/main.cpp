@@ -323,8 +323,31 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR cmd, int) {
     WNDCLASSW wc{}; wc.hInstance = instance; wc.lpfnWndProc = proc; wc.lpszClassName = L"Keythock.Main";
     int result = 0;
     HWND window = RegisterClassW(&wc) ? CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Keythock", WS_OVERLAPPED, 0, 0, 0, 0, nullptr, nullptr, instance, &app) : nullptr;
-    if (!window || !app.sink.start(window) || !app.input.start(window)) {
-        MessageBoxW(nullptr, tr(L"Could not start audio or input."), L"Keythock", MB_ICONERROR);
+    const wchar_t* startup_error = nullptr;
+    DWORD startup_code = ERROR_SUCCESS;
+    if (!window) { startup_code = GetLastError(); startup_error = L"Could not create the Keythock window."; }
+    else if (!app.sink.start(window)) { startup_code = app.sink.start_error(); startup_error = L"Could not start audio playback. Check that an audio output device is available."; }
+    else if (!app.input.start(window)) { startup_code = GetLastError(); startup_error = L"Could not start keyboard and mouse input monitoring."; }
+    if (startup_error) {
+        auto message = std::wstring(tr(startup_error));
+        if (startup_code != ERROR_SUCCESS) {
+            wchar_t code[16]{};
+            swprintf_s(code, L"0x%08lX", startup_code);
+            message += L"\n\n";
+            message += tr(L"Error code:");
+            message += L" ";
+            message += code;
+            wchar_t* detail = nullptr;
+            // Look up Win32 errors and, for audio failures, the HRESULT kept by the audio sink.
+            if (FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+                    nullptr, startup_code, 0, reinterpret_cast<wchar_t*>(&detail), 0, nullptr) && detail) {
+                std::wstring text(detail);
+                LocalFree(detail);
+                while (!text.empty() && (text.back() == L'\r' || text.back() == L'\n' || text.back() == L' ')) text.pop_back();
+                if (!text.empty()) message += L" (" + text + L")";
+            }
+        }
+        MessageBoxW(nullptr, message.c_str(), L"Keythock", MB_ICONERROR);
         if (window) DestroyWindow(window);
         result = 1;
     } else {

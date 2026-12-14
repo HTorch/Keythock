@@ -108,5 +108,9 @@
   "Default": "Predefinito",
   "Keyboard": "Tastiera",
   "Mouse": "Mouse",
-  "Keythock by HTorch · Always free · If you paid, ask for a refund": "Keythock di HTorch · Sempre gratuito · Se hai pagato, chiedi un rimborso"
+  "Keythock by HTorch · Always free · If you paid, ask for a refund": "Keythock di HTorch · Sempre gratuito · Se hai pagato, chiedi un rimborso",
+  "Could not create the Keythock window.": "Impossibile creare la finestra di Keythock.",
+  "Could not start audio playback. Check that an audio output device is available.": "Impossibile avviare la riproduzione audio. Verifica che sia disponibile un dispositivo di uscita audio.",
+  "Could not start keyboard and mouse input monitoring.": "Impossibile avviare il monitoraggio dell’input di tastiera e mouse.",
+  "Error code:": "Codice di errore:"
 }

@@ -108,5 +108,9 @@
   "Default": "既定",
   "Keyboard": "キーボード",
   "Mouse": "マウス",
-  "Keythock by HTorch · Always free · If you paid, ask for a refund": "Keythock 作者 HTorch · 完全無料 · 料金を支払った場合は返金を求めてください"
+  "Keythock by HTorch · Always free · If you paid, ask for a refund": "Keythock 作者 HTorch · 完全無料 · 料金を支払った場合は返金を求めてください",
+  "Could not create the Keythock window.": "Keythock のウィンドウを作成できませんでした。",
+  "Could not start audio playback. Check that an audio output device is available.": "オーディオ再生を開始できませんでした。オーディオ出力デバイスが利用できるか確認してください。",
+  "Could not start keyboard and mouse input monitoring.": "キーボードとマウスの入力監視を開始できませんでした。",
+  "Error code:": "エラー コード:"
 }

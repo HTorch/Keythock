@@ -117,5 +117,9 @@
   "Retry Save": "重試儲存",
   "Default": "預設",
   "Keyboard": "鍵盤",
-  "Mouse": "滑鼠"
+  "Mouse": "滑鼠",
+  "Could not create the Keythock window.": "無法建立 Keythock 視窗。",
+  "Could not start audio playback. Check that an audio output device is available.": "無法啟動音訊播放。請檢查音訊輸出裝置是否可用。",
+  "Could not start keyboard and mouse input monitoring.": "無法啟動鍵盤和滑鼠輸入監聽。",
+  "Error code:": "錯誤碼："
 }

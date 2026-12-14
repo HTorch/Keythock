@@ -1,0 +1,24 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, x86]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        shell: pwsh
+        run: |
+          $platform = if ("${{ matrix.arch }}" -eq "x86") { "Win32" } else { "x64" }
+          cmake -S . -B build/${{ matrix.arch }} -A $platform
+      - name: Build
+        run: cmake --build build/${{ matrix.arch }} --config Release
+      - name: Test
+        run: ctest --test-dir build/${{ matrix.arch }} -C Release --output-on-failure

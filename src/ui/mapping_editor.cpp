@@ -705,10 +705,9 @@ void MappingEditor::import(const std::vector<std::filesystem::path>& paths, std:
                     relative=draft.import_pack(path);
                     model_=std::move(draft);
                 } catch (...) {
+                    // The folder was just created for this draft; remove it with any extracted clips.
                     std::error_code ec;
-                    std::filesystem::remove(directory/L"keyboard",ec);
-                    std::filesystem::remove(directory/L"mouse",ec);
-                    std::filesystem::remove(directory,ec);
+                    std::filesystem::remove_all(directory,ec);
                     throw;
                 }
             }
@@ -771,8 +770,10 @@ void MappingEditor::command(int id){
     else if(id==import_audio){
         const auto root=model_.ready()?model_.manifest().parent_path():soundpacks_path();
         std::filesystem::create_directories(root);
-        const auto audio_dir=root/L"audio";
-        auto p=choose(hwnd_,std::filesystem::is_directory(audio_dir)?audio_dir:root,false,true); if(!p.empty())import({p}); return; }
+        // Start in the folder that will receive the imported sounds.
+        auto source_dir=root/(library_group()==Group::mouse?L"mouse":L"keyboard");
+        if(!std::filesystem::is_directory(source_dir)) source_dir=root/L"audio";
+        auto p=choose(hwnd_,std::filesystem::is_directory(source_dir)?source_dir:root,false,true); if(!p.empty())import({p}); return; }
     else if(id==save_skin) {save();return;}
     else if(id==undo)model_.undo(); else if(id==redo)model_.redo(); else if(id==preview_sound){preview();return;}
     else if(id==apply_sound)model_.apply(selected_,field(),selected_file());

@@ -53,7 +53,10 @@ void save_settings(const Settings& s){
         {"exit_on_close",s.exit_on_close},
         {"silent_startup",s.silent_startup},
         {"oldest_held",s.oldest_held},{"repeat_functions",s.repeat_functions},{"repeat_shortcuts",s.repeat_shortcuts},{"repeat_delay_ms",s.repeat_delay_ms},{"repeat_hz",s.repeat_hz},{"skin",s.sound_pack.u8string()},{"sound_pack",s.sound_pack.u8string()},{"visual_skin",s.visual_skin.u8string()},{"language",s.language}};
-    auto attributes=GetFileAttributesW(temp.c_str());if(attributes!=INVALID_FILE_ATTRIBUTES)throw std::runtime_error("Settings temporary file already exists");
+    // A temporary file left by an earlier crash of a process with the same ID must not block saving.
+    auto attributes=GetFileAttributesW(temp.c_str());
+    if(attributes!=INVALID_FILE_ATTRIBUTES&&!(attributes&FILE_ATTRIBUTE_DIRECTORY)&&!(attributes&FILE_ATTRIBUTE_REPARSE_POINT))DeleteFileW(temp.c_str());
+    if(GetFileAttributesW(temp.c_str())!=INVALID_FILE_ATTRIBUTES)throw std::runtime_error("Settings temporary file already exists");
     struct Cleanup{fs::path p;~Cleanup(){std::error_code ec;fs::remove(p,ec);}}cleanup{temp};
     {std::ofstream out(temp,std::ios::binary);out<<j.dump(2)<<'\n';out.close();if(!out)throw std::runtime_error("Cannot write settings");}
     if(!MoveFileExW(temp.c_str(),p.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))throw std::runtime_error("Cannot save settings");

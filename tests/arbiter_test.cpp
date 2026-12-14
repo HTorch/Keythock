@@ -86,5 +86,41 @@ int main() {
     a.down(k,A,click,0);
     a.tick(100);
     CHECK(sink.events.back().kind==Kind::repeat);
+    // Wheel pulses play on the mouse group without entering the held-key state.
+    a.reset(); sink.events.clear();
+    const Key wheel_down{3, 7};
+    a.wheel(wheel_down, {"wheel-press", "wheel-release", "", true});
+    CHECK(sink.events.size()==2);
+    CHECK(sink.events[0].kind==Kind::wheel && sink.events[0].group==m && sink.events[0].clip=="wheel-press");
+    CHECK(sink.events[1].kind==Kind::wheel && sink.events[1].clip=="wheel-release");
+    CHECK(sink.events[0].generation!=sink.events[1].generation && sink.events[0].key==wheel_down);
+    CHECK(!a.owner(m) && !a.deadline());
+    a.wheel(wheel_down, {"wheel-press", "", "", false});
+    CHECK(sink.events.size()==3 && sink.events.back().clip=="wheel-press");
+    a.wheel(wheel_down, {"", "wheel-release", "", false});
+    CHECK(sink.events.size()==4 && sink.events.back().clip=="wheel-release");
+    a.wheel(wheel_down, {"", "", "", false});
+    CHECK(sink.events.size()==4);
+    // A wheel pulse does not disturb a held mouse button or its repeat ownership.
+    a.down(m, A, click, 0);
+    CHECK(a.owner(m)==A);
+    const auto held_deadline=a.deadline();
+    a.wheel(wheel_down, {"wheel-press", "", "", false});
+    CHECK(a.owner(m)==A && a.deadline()==held_deadline);
+    a.up(m, A, 1);
+    CHECK(!a.owner(m) && sink.events.back().kind==Kind::release);
+    // Random volume stays within range and is shared by the press and release of one pulse.
+    a.randomize_volume(true);
+    bool wheel_varied=false; float wheel_first=0.f;
+    for(int i=0;i<16;++i){
+        a.wheel(wheel_down, {"wheel-press", "wheel-release", "", false});
+        const auto first=sink.events[sink.events.size()-2], second=sink.events.back();
+        CHECK(first.gain>=0.5f && first.gain<=1.f && first.gain==second.gain);
+        if(!i) wheel_first=first.gain; else wheel_varied=wheel_varied||first.gain!=wheel_first;
+    }
+    CHECK(wheel_varied);
+    a.randomize_volume(false);
+    a.wheel(wheel_down, {"wheel-press", "", "", false});
+    CHECK(sink.events.back().gain==1.f);
     return EXIT_SUCCESS;
 }

@@ -343,7 +343,7 @@ void MappingEditor::controls() {
     button(L"Repeat On",12,489,150,repeat_on); button(L"Repeat Off",168,489,150,repeat_off);
     child(L"STATIC",L"Sound Library",SS_LEFT,825,94,290,22,0);
     child(L"STATIC",L"Drop audio files here",SS_LEFT,825,116,290,24,0);
-    list_=child(WC_TREEVIEWW,L"",WS_BORDER|WS_TABSTOP|TVS_HASBUTTONS|TVS_HASLINES|TVS_LINESATROOT|TVS_SHOWSELALWAYS,825,142,295,320,list_id);
+    list_=child(WC_TREEVIEWW,L"",WS_BORDER|WS_TABSTOP|TVS_HASBUTTONS|TVS_HASLINES|TVS_LINESATROOT|TVS_SHOWSELALWAYS|TVS_INFOTIP,825,142,295,320,list_id);
     SetWindowSubclass(list_,library_proc,1,reinterpret_cast<DWORD_PTR>(this));
     DragAcceptFiles(list_,TRUE);
     preview_button_=button(L"Preview",825,472,122,preview_sound);
@@ -874,6 +874,21 @@ LRESULT MappingEditor::handle(UINT msg,WPARAM w,LPARAM l){
             }
             if(notice.code==TVN_SELCHANGEDW) refresh_status();
             if(notice.code==NM_DBLCLK&&!brush_sound().empty()) preview();
+            if(notice.code==TVN_GETINFOTIPW) {
+                // Show the full path when a narrow library clips a long file name.
+                auto& tip=*reinterpret_cast<NMTVGETINFOTIPW*>(l);
+                TVITEMW item{}; item.mask=TVIF_PARAM; item.hItem=tip.hItem;
+                std::wstring text;
+                if(tip.hItem&&SendMessageW(list_,TVM_GETITEMW,0,reinterpret_cast<LPARAM>(&item))&&
+                    item.lParam>0&&static_cast<std::size_t>(item.lParam)<=assets_.size())
+                    text=wide(assets_[static_cast<std::size_t>(item.lParam-1)]);
+                else {
+                    wchar_t label[512]{};
+                    item.mask=TVIF_TEXT; item.pszText=label; item.cchTextMax=ARRAYSIZE(label);
+                    if(tip.hItem&&SendMessageW(list_,TVM_GETITEMW,0,reinterpret_cast<LPARAM>(&item))) text=label;
+                }
+                if(tip.pszText&&tip.cchTextMax>0) lstrcpynW(tip.pszText,text.c_str(),tip.cchTextMax);
+            }
             return 0;
         }
         break;

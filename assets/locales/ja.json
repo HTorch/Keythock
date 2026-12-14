@@ -104,5 +104,9 @@
   "Test Click": "クリックをテスト",
   "Test Scroll": "ホイールをテスト",
   "Random Volume (50–100% of set volume)": "音量をランダムにする（設定値の50〜100%）",
-  "Repeat sounds while holding keys": "キーを長押ししたときに音を繰り返す"
+  "Repeat sounds while holding keys": "キーを長押ししたときに音を繰り返す",
+  "Default": "既定",
+  "Keyboard": "キーボード",
+  "Mouse": "マウス",
+  "Keythock by HTorch · Always free · If you paid, ask for a refund": "Keythock 作者 HTorch · 完全無料 · 料金を支払った場合は返金を求めてください"
 }

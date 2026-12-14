@@ -378,6 +378,7 @@ void MappingEditor::refresh_language() {
     for(const auto& control:controls_)
         if(*control.caption)SetWindowTextW(control.h,tr(control.caption));
     SendMessageW(test_text_,EM_SETCUEBANNER,FALSE,reinterpret_cast<LPARAM>(tr(L"Type here to test keyboard sounds")));
+    refresh();
     rebuild_layout();
     refresh_status();
 }
@@ -488,10 +489,10 @@ void MappingEditor::refresh() {
             return reinterpret_cast<HTREEITEM>(SendMessageW(list_,TVM_INSERTITEMW,0,reinterpret_cast<LPARAM>(&entry)));
         };
         const auto manifest=model_.manifest();
-        auto root=insert(TVI_ROOT,manifest==default_sound_pack_config()?L"Default":manifest.parent_path().filename().wstring(),0);
+        auto root=insert(TVI_ROOT,manifest==default_sound_pack_config()?tr(L"Default"):manifest.parent_path().filename().wstring(),0);
         std::map<std::string,HTREEITEM> folders;
-        folders.emplace("keyboard",insert(root,L"Keyboard",-1));
-        folders.emplace("mouse",insert(root,L"Mouse",-2));
+        folders.emplace("keyboard",insert(root,tr(L"Keyboard"),-1));
+        folders.emplace("mouse",insert(root,tr(L"Mouse"),-2));
         for(std::size_t i=0;i<assets_.size();++i) {
             const auto path=std::filesystem::u8path(assets_[i]);
             auto parent=root;

@@ -112,5 +112,14 @@
   "Could not create the Keythock window.": "Keythock penceresi oluşturulamadı.",
   "Could not start audio playback. Check that an audio output device is available.": "Ses çalma başlatılamadı. Bir ses çıkış aygıtının kullanılabilir olduğunu denetleyin.",
   "Could not start keyboard and mouse input monitoring.": "Klavye ve fare girişi izleme başlatılamadı.",
-  "Error code:": "Hata kodu:"
+  "Error code:": "Hata kodu:",
+  "Could not verify the Windows startup setting.": "Windows başlangıç ayarı doğrulanamadı.",
+  "Disabled in Windows Settings > Apps > Startup.": "Windows Ayarlar > Uygulamalar > Başlangıç bölümünde devre dışı bırakıldı.",
+  "Old startup path is missing. Check the box to repair it.": "Eski başlangıç yolu eksik. Onarmak için kutuyu işaretleyin.",
+  "Retry Save": "Kaydetmeyi Yeniden Dene",
+  "Settings not saved. Check folder permissions, then retry.": "Ayarlar kaydedilmedi. Klasör izinlerini denetleyip yeniden deneyin.",
+  "Sound pack root cannot be a link": "Ses paketi kök klasörü bir bağlantı olamaz",
+  "Startup is set for another copy. Turn it off in that copy first.": "Başlangıç başka bir kopya için ayarlanmış. Önce o kopyada kapatın.",
+  "Unrecognized startup entry. Check Windows Startup apps.": "Tanınmayan başlangıç girdisi. Windows başlangıç uygulamalarını denetleyin.",
+  "Unsupported native sound pack manifest": "Desteklenmeyen yerel ses paketi bildirimi"
 }

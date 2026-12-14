@@ -112,5 +112,14 @@
   "Could not create the Keythock window.": "Impossible de créer la fenêtre de Keythock.",
   "Could not start audio playback. Check that an audio output device is available.": "Impossible de démarrer la lecture audio. Vérifiez qu’un périphérique de sortie audio est disponible.",
   "Could not start keyboard and mouse input monitoring.": "Impossible de démarrer la surveillance des entrées du clavier et de la souris.",
-  "Error code:": "Code d’erreur :"
+  "Error code:": "Code d’erreur :",
+  "Could not verify the Windows startup setting.": "Impossible de vérifier le paramètre de démarrage de Windows.",
+  "Disabled in Windows Settings > Apps > Startup.": "Désactivé dans Paramètres Windows > Applications > Démarrage.",
+  "Old startup path is missing. Check the box to repair it.": "L’ancien chemin de démarrage est introuvable. Cochez la case pour le réparer.",
+  "Retry Save": "Réessayer l’enregistrement",
+  "Settings not saved. Check folder permissions, then retry.": "Paramètres non enregistrés. Vérifiez les autorisations du dossier, puis réessayez.",
+  "Sound pack root cannot be a link": "Le dossier racine du pack de sons ne peut pas être un lien",
+  "Startup is set for another copy. Turn it off in that copy first.": "Le démarrage est configuré pour une autre copie. Désactivez-le d’abord dans cette copie.",
+  "Unrecognized startup entry. Check Windows Startup apps.": "Entrée de démarrage non reconnue. Vérifiez les applications de démarrage de Windows.",
+  "Unsupported native sound pack manifest": "Manifeste de pack de sons natif non pris en charge"
 }

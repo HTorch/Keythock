@@ -112,5 +112,14 @@
   "Could not create the Keythock window.": "Keythock のウィンドウを作成できませんでした。",
   "Could not start audio playback. Check that an audio output device is available.": "オーディオ再生を開始できませんでした。オーディオ出力デバイスが利用できるか確認してください。",
   "Could not start keyboard and mouse input monitoring.": "キーボードとマウスの入力監視を開始できませんでした。",
-  "Error code:": "エラー コード:"
+  "Error code:": "エラー コード:",
+  "Could not verify the Windows startup setting.": "Windows のスタートアップ設定を確認できませんでした。",
+  "Disabled in Windows Settings > Apps > Startup.": "Windows の「設定 > アプリ > スタートアップ」で無効になっています。",
+  "Old startup path is missing. Check the box to repair it.": "以前のスタートアップ パスが見つかりません。チェックを入れると修復できます。",
+  "Retry Save": "保存を再試行",
+  "Settings not saved. Check folder permissions, then retry.": "設定が保存されていません。フォルダーのアクセス許可を確認して、もう一度お試しください。",
+  "Sound pack root cannot be a link": "サウンドパックのルートフォルダーをリンクにすることはできません",
+  "Startup is set for another copy. Turn it off in that copy first.": "スタートアップは別のコピーに設定されています。先にそのコピーで無効にしてください。",
+  "Unrecognized startup entry. Check Windows Startup apps.": "認識できないスタートアップ項目です。Windows のスタートアップ アプリを確認してください。",
+  "Unsupported native sound pack manifest": "サポートされていないネイティブ サウンドパック マニフェストです"
 }

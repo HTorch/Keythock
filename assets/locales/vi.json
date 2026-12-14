@@ -112,5 +112,14 @@
   "Could not create the Keythock window.": "Không thể tạo cửa sổ Keythock.",
   "Could not start audio playback. Check that an audio output device is available.": "Không thể bắt đầu phát âm thanh. Hãy kiểm tra xem có thiết bị đầu ra âm thanh khả dụng không.",
   "Could not start keyboard and mouse input monitoring.": "Không thể bắt đầu theo dõi đầu vào bàn phím và chuột.",
-  "Error code:": "Mã lỗi:"
+  "Error code:": "Mã lỗi:",
+  "Could not verify the Windows startup setting.": "Không thể xác minh cài đặt khởi động của Windows.",
+  "Disabled in Windows Settings > Apps > Startup.": "Đã bị tắt trong Cài đặt Windows > Ứng dụng > Khởi động.",
+  "Old startup path is missing. Check the box to repair it.": "Đường dẫn khởi động cũ không còn tồn tại. Chọn ô này để sửa.",
+  "Retry Save": "Thử lưu lại",
+  "Settings not saved. Check folder permissions, then retry.": "Chưa lưu cài đặt. Hãy kiểm tra quyền của thư mục rồi thử lại.",
+  "Sound pack root cannot be a link": "Thư mục gốc của gói âm thanh không được là liên kết",
+  "Startup is set for another copy. Turn it off in that copy first.": "Khởi động được đặt cho một bản sao khác. Hãy tắt nó trong bản sao đó trước.",
+  "Unrecognized startup entry. Check Windows Startup apps.": "Mục khởi động không nhận dạng được. Hãy kiểm tra ứng dụng khởi động của Windows.",
+  "Unsupported native sound pack manifest": "Tệp kê khai gói âm thanh gốc không được hỗ trợ"
 }

@@ -112,5 +112,14 @@
   "Could not create the Keythock window.": "Jendela Keythock tidak dapat dibuat.",
   "Could not start audio playback. Check that an audio output device is available.": "Pemutaran audio tidak dapat dimulai. Periksa apakah perangkat keluaran audio tersedia.",
   "Could not start keyboard and mouse input monitoring.": "Pemantauan input papan ketik dan tetikus tidak dapat dimulai.",
-  "Error code:": "Kode kesalahan:"
+  "Error code:": "Kode kesalahan:",
+  "Could not verify the Windows startup setting.": "Pengaturan mulai Windows tidak dapat diverifikasi.",
+  "Disabled in Windows Settings > Apps > Startup.": "Dinonaktifkan di Pengaturan Windows > Aplikasi > Mulai.",
+  "Old startup path is missing. Check the box to repair it.": "Jalur mulai lama tidak ada. Centang kotak untuk memperbaikinya.",
+  "Retry Save": "Coba Simpan Lagi",
+  "Settings not saved. Check folder permissions, then retry.": "Pengaturan tidak disimpan. Periksa izin folder, lalu coba lagi.",
+  "Sound pack root cannot be a link": "Folder akar paket suara tidak boleh berupa tautan",
+  "Startup is set for another copy. Turn it off in that copy first.": "Mulai otomatis diatur untuk salinan lain. Nonaktifkan di salinan tersebut terlebih dahulu.",
+  "Unrecognized startup entry. Check Windows Startup apps.": "Entri mulai tidak dikenali. Periksa aplikasi mulai Windows.",
+  "Unsupported native sound pack manifest": "Manifes paket suara asli tidak didukung"
 }

@@ -112,5 +112,14 @@
   "Could not create the Keythock window.": "Keythock 창을 만들지 못했습니다.",
   "Could not start audio playback. Check that an audio output device is available.": "오디오 재생을 시작하지 못했습니다. 오디오 출력 장치를 사용할 수 있는지 확인하세요.",
   "Could not start keyboard and mouse input monitoring.": "키보드 및 마우스 입력 모니터링을 시작하지 못했습니다.",
-  "Error code:": "오류 코드:"
+  "Error code:": "오류 코드:",
+  "Could not verify the Windows startup setting.": "Windows 시작 설정을 확인할 수 없습니다.",
+  "Disabled in Windows Settings > Apps > Startup.": "Windows 설정 > 앱 > 시작 프로그램에서 사용 안 함으로 설정되었습니다.",
+  "Old startup path is missing. Check the box to repair it.": "이전 시작 경로가 없습니다. 확인란을 선택하면 복구됩니다.",
+  "Retry Save": "저장 다시 시도",
+  "Settings not saved. Check folder permissions, then retry.": "설정이 저장되지 않았습니다. 폴더 권한을 확인한 후 다시 시도하세요.",
+  "Sound pack root cannot be a link": "사운드 팩 루트 폴더는 링크일 수 없습니다",
+  "Startup is set for another copy. Turn it off in that copy first.": "시작 프로그램이 다른 복사본으로 설정되어 있습니다. 먼저 해당 복사본에서 끄세요.",
+  "Unrecognized startup entry. Check Windows Startup apps.": "인식할 수 없는 시작 항목입니다. Windows 시작 앱을 확인하세요.",
+  "Unsupported native sound pack manifest": "지원되지 않는 네이티브 사운드 팩 매니페스트입니다"
 }

@@ -112,5 +112,14 @@
   "Could not create the Keythock window.": "Не удалось создать окно Keythock.",
   "Could not start audio playback. Check that an audio output device is available.": "Не удалось запустить воспроизведение звука. Проверьте, доступно ли устройство вывода звука.",
   "Could not start keyboard and mouse input monitoring.": "Не удалось запустить отслеживание ввода с клавиатуры и мыши.",
-  "Error code:": "Код ошибки:"
+  "Error code:": "Код ошибки:",
+  "Could not verify the Windows startup setting.": "Не удалось проверить параметр автозапуска Windows.",
+  "Disabled in Windows Settings > Apps > Startup.": "Отключено в разделе «Параметры Windows > Приложения > Автозагрузка».",
+  "Old startup path is missing. Check the box to repair it.": "Старый путь автозапуска отсутствует. Установите флажок, чтобы исправить его.",
+  "Retry Save": "Повторить сохранение",
+  "Settings not saved. Check folder permissions, then retry.": "Параметры не сохранены. Проверьте разрешения папки и повторите попытку.",
+  "Sound pack root cannot be a link": "Корневая папка звукового пакета не может быть ссылкой",
+  "Startup is set for another copy. Turn it off in that copy first.": "Автозапуск настроен для другой копии. Сначала отключите его в той копии.",
+  "Unrecognized startup entry. Check Windows Startup apps.": "Неизвестная запись автозапуска. Проверьте приложения автозагрузки Windows.",
+  "Unsupported native sound pack manifest": "Неподдерживаемый манифест звукового пакета"
 }
